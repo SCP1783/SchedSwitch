@@ -1,0 +1,6 @@
+SchedSwitch uses Shizuku API, Provider, AIDL and Shared 13.1.5 (dev.rikka.shizuku:api, provider, aidl, shared),
+Copyright (c) RikkaApps, licensed under the Apache License, Version 2.0.
+See https://github.com/RikkaApps/Shizuku-API for source and license details.
+
+The Shizuku AAR binaries in libs/ are unmodified third-party open-source artifacts.
+All other source code in this repository is licensed under CC BY-NC-SA 4.0 (see LICENSE).

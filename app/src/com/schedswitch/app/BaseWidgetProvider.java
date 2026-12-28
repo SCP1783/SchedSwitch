@@ -1,0 +1,60 @@
+package com.schedswitch.app;
+
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+
+public abstract class BaseWidgetProvider extends AppWidgetProvider {
+    public static final String ACTION_SWITCH = "com.schedswitch.app.ACTION_SWITCH";
+    public static final String ACTION_TIMER = "com.schedswitch.app.ACTION_TIMER";
+    public static final String EXTRA_PROFILE = "profile";
+    public static final String EXTRA_MINUTES = "minutes";
+
+    protected abstract int type();
+
+    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+        for (int id : ids) m.updateAppWidget(id, WidgetRenderer.buildFor(c, type(), id));
+        SchedulerService.ensure(c);
+    }
+    @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle newOptions) {
+        super.onAppWidgetOptionsChanged(c, m, id, newOptions);
+        m.updateAppWidget(id, WidgetRenderer.buildFor(c, type(), id));
+        SchedulerService.ensure(c);
+    }
+
+    @Override public void onEnabled(Context c) { SchedulerService.ensure(c); }
+    @Override public void onDisabled(Context c) { SchedulerService.ensure(c); }
+    @Override public void onDeleted(Context c, int[] ids) { SchedulerService.ensure(c); }
+
+    @Override public void onReceive(Context c, final Intent i) {
+        super.onReceive(c, i);
+        String a = i.getAction();
+        if (ACTION_SWITCH.equals(a) || ACTION_TIMER.equals(a)) {
+            final PendingResult pr = goAsync();
+            final String prof = i.getStringExtra(EXTRA_PROFILE);
+            final int mins = i.getIntExtra(EXTRA_MINUTES, 0);
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        if (ACTION_SWITCH.equals(a) && Profiles.valid(prof)) {
+                            Shell.switchProfile(prof);
+                            Prefs.setProfile(c, prof);
+                            Prefs.clearTimer(c);
+                        } else if (ACTION_TIMER.equals(a) && mins > 0) {
+                            Shell.switchTimer(Profiles.C, mins * 60);
+                            Prefs.setProfile(c, Profiles.C);
+                            Prefs.setDeadlineMs(c, System.currentTimeMillis() + mins * 60000L);
+                            Prefs.setTimerProfile(c, Profiles.C);
+                        }
+                    } finally {
+                        WidgetRenderer.refreshAll(c);
+                        SchedulerService.ensure(c);
+                        pr.finish();
+                    }
+                }
+            }).start();
+        }
+    }
+}

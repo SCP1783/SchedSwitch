@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/bgImage" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
+    <LinearLayout android:id="@+id/content" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:gravity="center_vertical" android:paddingLeft="20dp" android:paddingRight="20dp" android:paddingTop="15dp" android:paddingBottom="15dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView android:id="@+id/tvTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:textSize="10sp" android:textStyle="bold" android:singleLine="true" android:ellipsize="end" />
+            <FrameLayout android:id="@+id/openBox" android:layout_width="wrap_content" android:layout_height="wrap_content">
+                <ImageView android:id="@+id/bgOpen" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
+                <TextView android:id="@+id/btnOpen" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingLeft="7dp" android:paddingRight="7dp" android:paddingTop="1dp" android:paddingBottom="1dp" android:textSize="9sp" android:singleLine="true" />
+            </FrameLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:orientation="horizontal">
+            <FrameLayout android:id="@+id/btnA" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginRight="3dp"><ImageView android:id="@+id/bgA" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" /><TextView android:id="@+id/lblA" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:paddingTop="1dp" android:paddingBottom="1dp" android:textSize="10sp" /></FrameLayout>
+            <FrameLayout android:id="@+id/btnB" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginRight="3dp"><ImageView android:id="@+id/bgB" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" /><TextView android:id="@+id/lblB" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:paddingTop="1dp" android:paddingBottom="1dp" android:textSize="10sp" /></FrameLayout>
+            <FrameLayout android:id="@+id/btnC" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginRight="3dp"><ImageView android:id="@+id/bgC" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" /><TextView android:id="@+id/lblC" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:paddingTop="1dp" android:paddingBottom="1dp" android:textSize="10sp" /></FrameLayout>
+            <FrameLayout android:id="@+id/btnD" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"><ImageView android:id="@+id/bgD" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" /><TextView android:id="@+id/lblD" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:paddingTop="1dp" android:paddingBottom="1dp" android:textSize="10sp" /></FrameLayout>
+        </LinearLayout>
+        <FrameLayout android:id="@+id/infoBar" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp">
+            <ImageView android:id="@+id/bgInfo" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingLeft="4dp" android:paddingRight="4dp" android:paddingTop="1dp" android:paddingBottom="1dp">
+                <TextView android:id="@+id/tvCpu" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="8sp" android:singleLine="true" android:ellipsize="end" />
+                <TextView android:id="@+id/tvMem" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="8sp" android:singleLine="true" android:ellipsize="end" />
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,6 @@
+id=vm_tune
+name=VM Tune + SchedSwitch adaptive profiles
+version=3.0
+versionCode=3
+author=lag-fix
+description=Adaptive four-profile scheduler/VM tuning with dynamic frequency caps (A 80-90%, B 65-80%, C 85-100% with ~45% floor, D 40-50%), normalized per CPU cluster and MemTotal. State file /data/adb/vm_tune_profile; watchdog reverts timed performance back to balance.

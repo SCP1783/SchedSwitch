@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="2dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="@string/filter_system" android:textSize="14sp" android:textColor="@color/text_primary" />
+        <Switch android:id="@+id/swSystem" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:text="@string/filter_mine" android:textSize="12sp" android:textColor="@color/text_secondary" />
+    <LinearLayout android:id="@+id/llFilters" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:orientation="vertical" />
+    <TextView android:id="@+id/btnNewFilter" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="6dp" android:paddingBottom="6dp"
+        android:background="@drawable/bg_pill" android:text="@string/filter_new" android:textSize="12sp" android:textColor="@color/accent" />
+    <TextView android:id="@+id/tvManageHidden" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:padding="10dp" android:background="@drawable/bg_dbtn"
+        android:textSize="13sp" android:textColor="@color/text_primary" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:orientation="horizontal" android:gravity="right">
+        <TextView android:id="@+id/btnReset" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="8dp" android:paddingBottom="8dp"
+            android:layout_marginRight="8dp" android:background="@drawable/bg_pill2" android:text="@string/filter_reset" android:textSize="13sp" android:textColor="@color/text_primary" />
+        <TextView android:id="@+id/btnDone" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="8dp" android:paddingBottom="8dp"
+            android:background="@drawable/bg_pill" android:text="@string/filter_done" android:textSize="13sp" android:textColor="@color/accent" />
+    </LinearLayout>
+</LinearLayout>

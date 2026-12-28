@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="18dp" android:background="@drawable/bg_dialog">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="@string/time_title" android:textSize="16sp" android:textStyle="bold" android:textColor="@color/text_primary" />
+    <EditText android:id="@+id/etMinutes" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:padding="10dp" android:background="@drawable/bg_input"
+        android:hint="@string/time_hint" android:inputType="number" android:maxLength="4" android:textSize="15sp" android:textColor="@color/text_primary" android:textColorHint="@color/input_hint" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="14dp" android:orientation="horizontal" android:gravity="right">
+        <TextView android:id="@+id/btnCancel" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="8dp" android:paddingBottom="8dp"
+            android:layout_marginRight="8dp" android:background="@drawable/bg_pill2" android:text="@string/cancel" android:textSize="13sp" android:textColor="@color/text_primary" />
+        <TextView android:id="@+id/btnOk" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="8dp" android:paddingBottom="8dp"
+            android:background="@drawable/bg_pill" android:text="@string/ok" android:textSize="13sp" android:textColor="@color/accent" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_page">#E9ECF1</color>
+    <color name="card">#FFFFFF</color>
+    <color name="white">#FFFFFF</color>
+    <color name="text_primary">#1A1A1A</color>
+    <color name="text_secondary">#6B7280</color>
+    <color name="accent">#0D84FF</color>
+    <color name="accent_bg">#E8F2FF</color>
+    <color name="accent2">#7C4DFF</color>
+    <color name="accent2_bg">#F0EBFF</color>
+    <color name="muted">#F2F3F5</color>
+    <color name="border">#E3E6EA</color>
+    <color name="green">#12A150</color>
+    <color name="success_bg">#E6F7EE</color>
+    <color name="warn">#B26A00</color>
+    <color name="warn_bg">#FFF4E0</color>
+    <color name="item_bg">#B3FFFFFF</color>
+    <color name="input_bg">#FFFFFF</color>
+    <color name="input_stroke">#AEB6C2</color>
+    <color name="input_hint">#5F6775</color>
+    <color name="scrim">#99000000</color>
+    <color name="transparent">#00000000</color>
+</resources>
