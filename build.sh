@@ -57,6 +57,26 @@ with zipfile.ZipFile(os.path.join(base,'build','app-unsigned.apk'),'a',zipfile.Z
     z.write(os.path.join(base,'app','assets','shell_tune.sh'),'assets/shell_tune.sh')
 PY
 "$BT/zipalign.exe" -f -p 4 build/app-unsigned.apk build/app-aligned.apk
-[ -f build/release.keystore ] || "$KEYTOOL" -genkeypair -keystore build/release.keystore -alias release -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=SchedSwitch,O=OpenSource,C=CN"
-"$JAVA" -cp "$BT/lib/apksigner.jar" com.android.apksigner.ApkSignerTool sign --ks build/release.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias release --min-sdk-version 21 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out build/app.apk build/app-aligned.apk
+# Signing: the keystore password is never stored in this script or the repo.
+# - Maintainer: export SS_KS_PASS=<password of build/release.keystore> before building.
+# - Contributors: with no build/release.keystore present, a local test keystore is
+#   generated with a random password saved to build/release.keystore.pass (never commit).
+if [ -f build/release.keystore ]; then
+  if [ -z "${SS_KS_PASS:-}" ]; then
+    echo "build/release.keystore exists but SS_KS_PASS is not set."
+    echo "Run: export SS_KS_PASS='<keystore password>' && bash build.sh"
+    exit 1
+  fi
+else
+  if [ -z "${SS_KS_PASS:-}" ]; then
+    SS_KS_PASS=$(python -c "import secrets;print(secrets.token_urlsafe(24))")
+    export SS_KS_PASS
+    echo "$SS_KS_PASS" > build/release.keystore.pass
+    echo "No release.keystore found: generated a local test keystore; password saved to build/release.keystore.pass (do not commit)."
+  else
+    export SS_KS_PASS
+  fi
+  "$KEYTOOL" -genkeypair -keystore build/release.keystore -alias release -keyalg RSA -keysize 2048 -validity 10000 -storepass:env SS_KS_PASS -keypass:env SS_KS_PASS -dname "CN=SchedSwitch,O=OpenSource,C=CN"
+fi
+"$JAVA" -cp "$BT/lib/apksigner.jar" com.android.apksigner.ApkSignerTool sign --ks build/release.keystore --ks-pass env:SS_KS_PASS --key-pass env:SS_KS_PASS --ks-key-alias release --min-sdk-version 21 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out build/app.apk build/app-aligned.apk
 ls -la build/app.apk

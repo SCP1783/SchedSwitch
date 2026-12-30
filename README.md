@@ -64,7 +64,7 @@ export ANDROID_HOME=/path/to/Android/Sdk
 bash build.sh
 ```
 
-产物：`build/app.apk`（脚本会自动生成 `build/release.keystore` 并签名）。
+产物：`build/app.apk`。签名口令通过环境变量传入，不写在脚本里：`export SS_KS_PASS='<keystore 口令>'`；本地没有 `build/release.keystore` 时会自动生成测试用 keystore 并把随机口令存到 `build/release.keystore.pass`（仅本地，勿提交）。
 
 ## ADB 连接与命令行控制
 

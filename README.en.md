@@ -64,7 +64,7 @@ export ANDROID_HOME=/path/to/Android/Sdk
 bash build.sh
 ```
 
-Output: `build/app.apk` (the script generates `build/release.keystore` and signs the APK automatically).
+Output: `build/app.apk`. The keystore password is supplied via the `SS_KS_PASS` environment variable and is never stored in the script; if no `build/release.keystore` exists, a local test keystore is generated and its random password is saved to `build/release.keystore.pass` (local only, never commit).
 
 ## ADB connection and command-line control
 

@@ -8,6 +8,7 @@
 - **发版由维护者签名**：正式安装包只由维护者（SCP1783）使用私有 `release.keystore` 构建并上传到 GitHub Releases。贡献者不需要、也无法提供可覆盖安装的正式包。
 - 本地自测时 `build.sh` 会自动生成你自己的 `build/release.keystore`，它只用于你的测试机，**不要提交**。若测试机上已装正式版，因签名不同需先卸载正式版，或装到另一台测试机。
 - 不要修改 `build.sh` 中的签名流程（`release.keystore` 复用逻辑、`apksigner` 参数），除非 PR 明确讨论过。
+- `build.sh` 不保存任何口令：维护者通过环境变量 `SS_KS_PASS` 传入 keystore 口令（`export SS_KS_PASS='<口令>' && bash build.sh`）；贡献者本地没有 `release.keystore` 时，脚本会自动生成测试用 keystore 并把随机口令写入 `build/release.keystore.pass`（仅本地、勿提交）。
 
 ## 开发环境与构建
 
@@ -63,6 +64,7 @@ Thanks for improving SchedSwitch!
 - **Releases are signed by the maintainer**: official APKs are built and published to GitHub Releases only by the maintainer (SCP1783) with the private `release.keystore`. Contributors do not need to (and cannot) produce an installable-over-official build.
 - For local testing `build.sh` generates your own `build/release.keystore`; keep it local and never commit it. If the official app is already installed on your test phone, uninstall it first (different signature) or use another test device.
 - Do not change the signing steps in `build.sh` unless the PR explicitly discusses it.
+- `build.sh` stores no password: the maintainer passes the keystore password via the `SS_KS_PASS` environment variable (`export SS_KS_PASS='<password>' && bash build.sh`). Contributors without a `release.keystore` get an auto-generated test keystore whose random password is written to `build/release.keystore.pass` (local only, never commit).
 
 ## Build
 
