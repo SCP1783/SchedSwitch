@@ -161,4 +161,4 @@ adb shell cat /data/local/tmp/sched_cap
 
 修改 CPU 频率与内核 VM 参数可能导致不稳定、发热或续航下降，使用风险自负。本项目不修改 `persist` 分区，也不修改任何 bootloader / ROM / Magisk 文件。
 
-本仓库不包含壁纸、日志、IMEI、设备临时文件及 ROM / Magisk 专有二进制。
+
