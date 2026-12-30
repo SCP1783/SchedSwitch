@@ -3,6 +3,7 @@ package com.schedswitch.app;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.Service;
 import android.appwidget.AppWidgetManager;
 import android.content.BroadcastReceiver;
@@ -13,11 +14,17 @@ import android.content.IntentFilter;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.widget.RemoteViews;
+
+import java.util.Locale;
 
 public class SchedulerService extends Service {
     private static final String CH = "sched";
     private static final String CH_HIDDEN = "sched_hidden";
+    private static final int NOTIF_ID = 1;
+    private static final int[] N_BTNS = {R.id.btnNA, R.id.btnNB, R.id.btnNC, R.id.btnND};
     private final Handler h = new Handler(Looper.getMainLooper());
+    private NotificationManager nm;
     private boolean screenOn = true;
     private String lastState = "";
     private long lastDeadline = -1;
@@ -40,6 +47,8 @@ public class SchedulerService extends Service {
                         else Shell.run("sh /data/local/tmp/schedswitch/shell_tune.sh tick");
                     }
                     WidgetRenderer.refreshAll(SchedulerService.this);
+                    String cur = Profiles.valid(st) ? st : Prefs.profile(SchedulerService.this);
+                    if (nm != null) nm.notify(NOTIF_ID, buildNotification(cur));
                 } catch (Exception ignored) {}
             }
             h.postDelayed(this, 2000);
@@ -56,7 +65,7 @@ public class SchedulerService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         Shell.init(this);
-        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         NotificationChannel ch = new NotificationChannel(CH, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_LOW);
         ch.setShowBadge(false);
         nm.createNotificationChannel(ch);
@@ -72,17 +81,65 @@ public class SchedulerService extends Service {
         registerReceiver(screenRx, f);
     }
 
-    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+    private PendingIntent switchPi(String key, int req) {
+        Intent i = new Intent(this, NotificationActionReceiver.class)
+                .setAction(NotificationActionReceiver.ACTION)
+                .putExtra(NotificationActionReceiver.EXTRA_PROFILE, key);
+        return PendingIntent.getBroadcast(this, req, i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private Notification buildNotification(String profile) {
+        if (!Profiles.valid(profile)) profile = Profiles.B;
         boolean hide = Prefs.hideBg(this);
-        Notification n = new Notification.Builder(this, hide ? CH_HIDDEN : CH)
+        RemoteViews rv = new RemoteViews(getPackageName(), R.layout.notification_sched);
+
+        String cap = Shell.readCapGhz();
+        String cur = WidgetRenderer.readCpuCurGhz();
+        String curTxt = "--".equals(cur) ? "--" : cur + "G";
+        rv.setTextViewText(R.id.tvNCpu, getString(R.string.notif_cpu_fmt, curTxt, cap + "G"));
+
+        double[] mem = WidgetRenderer.readMem(this);
+        double used = mem[0], total = mem[0] + mem[1];
+        if (total > 0) {
+            rv.setTextViewText(R.id.tvNMem, getString(R.string.notif_mem_fmt,
+                    String.format(Locale.US, "%.1f", used) + "G",
+                    String.format(Locale.US, "%.1f", total) + "G"));
+        } else {
+            rv.setTextViewText(R.id.tvNMem, getString(R.string.notif_mem_fmt, "--", "--"));
+        }
+
+        int txtColor = getColor(R.color.notif_text);
+        int selText = getColor(R.color.notif_btn_sel_text);
+        for (int i = 0; i < 4; i++) {
+            boolean sel = Profiles.KEYS[i].equals(profile);
+            rv.setInt(N_BTNS[i], "setBackgroundResource", sel ? R.drawable.bg_notif_btn_sel : R.drawable.bg_notif_btn);
+            rv.setTextColor(N_BTNS[i], sel ? selText : txtColor);
+            rv.setOnClickPendingIntent(N_BTNS[i], switchPi(Profiles.KEYS[i], 100 + i));
+        }
+
+        Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent contentPi = PendingIntent.getActivity(this, 0, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return new Notification.Builder(this, hide ? CH_HIDDEN : CH)
                 .setSmallIcon(R.drawable.ic_launcher)
                 .setContentTitle(getString(R.string.notif_title))
                 .setContentText(getString(R.string.notif_text))
                 .setOngoing(true)
                 .setShowWhen(false)
                 .setSound(null).setVibrate(null).setDefaults(0)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(contentPi)
+                .setCustomContentView(rv)
+                .setCustomBigContentView(rv)
                 .build();
-        startForeground(1, n);
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        String p = Shell.readState();
+        if (!Profiles.valid(p)) p = Prefs.profile(this);
+        if (!Profiles.valid(p)) p = Profiles.B;
+        startForeground(NOTIF_ID, buildNotification(p));
         h.removeCallbacks(tick);
         h.post(tick);
         if (!hasLiveWidget(this)) stopSelf();

@@ -21,4 +21,11 @@
     <color name="input_hint">#C7CDD8</color>
     <color name="scrim">#99000000</color>
     <color name="transparent">#00000000</color>
+    <color name="notif_text">#F2F4F8</color>
+    <color name="notif_chip">#24FFFFFF</color>
+    <color name="notif_btn_bg">#24FFFFFF</color>
+    <color name="notif_btn_stroke">#34373E</color>
+    <color name="notif_btn_sel_bg">#2A2350</color>
+    <color name="notif_btn_sel_stroke">#B39DFF</color>
+    <color name="notif_btn_sel_text">#D9CCFF</color>
 </resources>

@@ -201,4 +201,10 @@
     <string name="perm_use">Use</string>
     <string name="perm_switch">Switch</string>
     <string name="perm_grant">Grant</string>
+    <string name="notif_a">A</string>
+    <string name="notif_b">B</string>
+    <string name="notif_c">C</string>
+    <string name="notif_d">D</string>
+    <string name="notif_cpu_fmt">CPU %1$s / %2$s</string>
+    <string name="notif_mem_fmt">RAM %1$s / %2$s</string>
 </resources>

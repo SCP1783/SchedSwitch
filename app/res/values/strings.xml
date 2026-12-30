@@ -201,4 +201,10 @@
     <string name="perm_use">使用</string>
     <string name="perm_switch">切换</string>
     <string name="perm_grant">去授权</string>
+    <string name="notif_a">A 保守</string>
+    <string name="notif_b">B 均衡</string>
+    <string name="notif_c">C 性能</string>
+    <string name="notif_d">D 省电</string>
+    <string name="notif_cpu_fmt">CPU %1$s / %2$s</string>
+    <string name="notif_mem_fmt">内存 %1$s / %2$s</string>
 </resources>
