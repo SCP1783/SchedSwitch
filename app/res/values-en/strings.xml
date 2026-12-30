@@ -219,6 +219,7 @@
     <string name="notif_b">Bal</string>
     <string name="notif_c">Berserk</string>
     <string name="notif_d">Save</string>
+    <string name="notif_hint_expand">Hold to expand</string>
     <string name="notif_cpu_fmt">CPU %1$s / %2$s</string>
     <string name="notif_mem_fmt">RAM %1$s / %2$s</string>
     <string name="notif_env_fmt">Load %1$d%% · %2$d°C</string>

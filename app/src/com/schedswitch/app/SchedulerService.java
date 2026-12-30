@@ -118,6 +118,7 @@ public class SchedulerService extends Service {
         String envTxt = lc.getString(R.string.notif_env_fmt, load, temp);
         rv.setTextViewText(R.id.tvNEnv, envTxt);
         rvSmall.setTextViewText(R.id.tvNEnv, envTxt);
+        rvSmall.setTextViewText(R.id.tvNHint, lc.getString(R.string.notif_hint_expand));
 
         int txtColor = getColor(R.color.notif_text);
         int selText = getColor(R.color.notif_btn_sel_text);
