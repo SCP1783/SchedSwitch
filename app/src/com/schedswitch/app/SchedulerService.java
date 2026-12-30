@@ -73,7 +73,6 @@ public class SchedulerService extends Service {
         hid.setShowBadge(false);
         hid.setSound(null, null);
         hid.enableVibration(false);
-        hid.setShowBadge(false);
         nm.createNotificationChannel(hid);
         IntentFilter f = new IntentFilter();
         f.addAction(Intent.ACTION_SCREEN_ON);
@@ -94,7 +93,9 @@ public class SchedulerService extends Service {
         boolean hide = Prefs.hideBg(this);
         Context lc = Lang.wrap(this);
         RemoteViews rv = new RemoteViews(getPackageName(), R.layout.notification_sched);
+        RemoteViews rvSmall = new RemoteViews(getPackageName(), R.layout.notification_sched_compact);
         rv.setTextViewText(R.id.tvNTitle, lc.getString(R.string.app_name));
+        rvSmall.setTextViewText(R.id.tvNTitle, lc.getString(R.string.app_name));
         int[] nLbl = {R.string.notif_a, R.string.notif_b, R.string.notif_c, R.string.notif_d};
 
         String cap = Shell.readCapGhz();
@@ -114,7 +115,9 @@ public class SchedulerService extends Service {
 
         int load = WidgetRenderer.readLoadPct();
         int temp = WidgetRenderer.readTempC();
-        rv.setTextViewText(R.id.tvNEnv, lc.getString(R.string.notif_env_fmt, load, temp));
+        String envTxt = lc.getString(R.string.notif_env_fmt, load, temp);
+        rv.setTextViewText(R.id.tvNEnv, envTxt);
+        rvSmall.setTextViewText(R.id.tvNEnv, envTxt);
 
         int txtColor = getColor(R.color.notif_text);
         int selText = getColor(R.color.notif_btn_sel_text);
@@ -129,6 +132,7 @@ public class SchedulerService extends Service {
         Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent contentPi = PendingIntent.getActivity(this, 0, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        rvSmall.setOnClickPendingIntent(R.id.nCompactRoot, contentPi);
         return new Notification.Builder(this, hide ? CH_HIDDEN : CH)
                 .setSmallIcon(R.drawable.ic_launcher)
                 .setContentTitle(lc.getString(R.string.notif_title))
@@ -138,7 +142,7 @@ public class SchedulerService extends Service {
                 .setSound(null).setVibrate(null).setDefaults(0)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(contentPi)
-                .setCustomContentView(rv)
+                .setCustomContentView(rvSmall)
                 .setCustomBigContentView(rv)
                 .build();
     }
