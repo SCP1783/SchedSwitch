@@ -160,5 +160,3 @@ Third-party components: Shizuku API / Provider / AIDL / Shared 13.1.5 (Apache-2.
 ## Disclaimer
 
 Modifying CPU frequencies and kernel VM parameters may cause instability, heat or reduced battery life. Use at your own risk. This project does not modify the `persist` partition or any bootloader / ROM / Magisk files.
-
-This repository contains no wallpapers, logs, IMEI, device temporary files or proprietary ROM / Magisk binaries.
