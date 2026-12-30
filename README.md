@@ -155,6 +155,8 @@ adb shell cat /data/local/tmp/sched_cap
 
 作者：SCP1783（GitHub：[SCP1783](https://github.com/SCP1783)）
 
+参与贡献（分支流程、构建、密钥与发版约定）见 `CONTRIBUTING.md`。
+
 第三方组件：Shizuku API / Provider / AIDL / Shared 13.1.5（Apache-2.0），详见 `NOTICE`，许可全文见 `LICENSE-APACHE-2.0.txt`。
 
 ## 免责声明

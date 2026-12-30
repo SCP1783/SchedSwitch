@@ -155,6 +155,8 @@ Source code: **CC BY-NC-SA 4.0** (Attribution-NonCommercial-ShareAlike) — pers
 
 Author: SCP1783 (GitHub: [SCP1783](https://github.com/SCP1783))
 
+See `CONTRIBUTING.md` for the contribution workflow, build steps, and signing-key / release rules.
+
 Third-party components: Shizuku API / Provider / AIDL / Shared 13.1.5 (Apache-2.0), see `NOTICE`; the full license text is in `LICENSE-APACHE-2.0.txt`.
 
 ## Disclaimer
