@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SchedSwitch</string>
+    <string name="app_name_zh">调度切换</string>
+    <string name="app_name_en">SchedSwitch</string>
     <string name="accessibility_desc">Watches the foreground app and switches to Berserk when a selected app opens, then back to Balanced when leaving.</string>
     <string name="set_title">Settings</string>
     <string name="perm_sub">Root / Shizuku · Accessibility · Battery · Auto-start · Recents lock · Hide</string>

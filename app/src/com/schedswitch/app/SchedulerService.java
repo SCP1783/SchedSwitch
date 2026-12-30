@@ -66,10 +66,10 @@ public class SchedulerService extends Service {
         super.onCreate();
         Shell.init(this);
         nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        NotificationChannel ch = new NotificationChannel(CH, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel ch = new NotificationChannel(CH, Lang.wrap(this).getString(R.string.notif_channel), NotificationManager.IMPORTANCE_LOW);
         ch.setShowBadge(false);
         nm.createNotificationChannel(ch);
-        NotificationChannel hid = new NotificationChannel(CH_HIDDEN, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_MIN);
+        NotificationChannel hid = new NotificationChannel(CH_HIDDEN, Lang.wrap(this).getString(R.string.notif_channel), NotificationManager.IMPORTANCE_MIN);
         hid.setShowBadge(false);
         hid.setSound(null, null);
         hid.enableVibration(false);
@@ -92,32 +92,36 @@ public class SchedulerService extends Service {
     private Notification buildNotification(String profile) {
         if (!Profiles.valid(profile)) profile = Profiles.B;
         boolean hide = Prefs.hideBg(this);
+        Context lc = Lang.wrap(this);
         RemoteViews rv = new RemoteViews(getPackageName(), R.layout.notification_sched);
+        rv.setTextViewText(R.id.tvNTitle, lc.getString(R.string.app_name));
+        int[] nLbl = {R.string.notif_a, R.string.notif_b, R.string.notif_c, R.string.notif_d};
 
         String cap = Shell.readCapGhz();
         String cur = WidgetRenderer.readCpuCurGhz();
         String curTxt = "--".equals(cur) ? "--" : cur + "G";
-        rv.setTextViewText(R.id.tvNCpu, getString(R.string.notif_cpu_fmt, curTxt, cap + "G"));
+        rv.setTextViewText(R.id.tvNCpu, lc.getString(R.string.notif_cpu_fmt, curTxt, cap + "G"));
 
         double[] mem = WidgetRenderer.readMem(this);
         double used = mem[0], total = mem[0] + mem[1];
         if (total > 0) {
-            rv.setTextViewText(R.id.tvNMem, getString(R.string.notif_mem_fmt,
+            rv.setTextViewText(R.id.tvNMem, lc.getString(R.string.notif_mem_fmt,
                     String.format(Locale.US, "%.1f", used) + "G",
                     String.format(Locale.US, "%.1f", total) + "G"));
         } else {
-            rv.setTextViewText(R.id.tvNMem, getString(R.string.notif_mem_fmt, "--", "--"));
+            rv.setTextViewText(R.id.tvNMem, lc.getString(R.string.notif_mem_fmt, "--", "--"));
         }
 
         int load = WidgetRenderer.readLoadPct();
         int temp = WidgetRenderer.readTempC();
-        rv.setTextViewText(R.id.tvNEnv, getString(R.string.notif_env_fmt, load, temp));
+        rv.setTextViewText(R.id.tvNEnv, lc.getString(R.string.notif_env_fmt, load, temp));
 
         int txtColor = getColor(R.color.notif_text);
         int selText = getColor(R.color.notif_btn_sel_text);
         for (int i = 0; i < 4; i++) {
             boolean sel = Profiles.KEYS[i].equals(profile);
             rv.setInt(N_BTNS[i], "setBackgroundResource", sel ? R.drawable.bg_notif_btn_sel : R.drawable.bg_notif_btn);
+            rv.setTextViewText(N_BTNS[i], lc.getString(nLbl[i]));
             rv.setTextColor(N_BTNS[i], sel ? selText : txtColor);
             rv.setOnClickPendingIntent(N_BTNS[i], switchPi(Profiles.KEYS[i], 100 + i));
         }
@@ -127,8 +131,8 @@ public class SchedulerService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, hide ? CH_HIDDEN : CH)
                 .setSmallIcon(R.drawable.ic_launcher)
-                .setContentTitle(getString(R.string.notif_title))
-                .setContentText(getString(R.string.notif_text))
+                .setContentTitle(lc.getString(R.string.notif_title))
+                .setContentText(lc.getString(R.string.notif_text))
                 .setOngoing(true)
                 .setShowWhen(false)
                 .setSound(null).setVibrate(null).setDefaults(0)

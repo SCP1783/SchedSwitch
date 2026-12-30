@@ -78,6 +78,7 @@ public class MainActivity extends Activity {
             h.postDelayed(this::showCustomTimeDialog, 300);
         }
         new Thread(() -> {
+            Lang.syncLauncherIcon(getApplicationContext());
             final boolean r = !Shell.activeMode(this).isEmpty();
             Shell.probeCaps(this);
             runOnUiThread(() -> { rootOk = r; updateUi(); });

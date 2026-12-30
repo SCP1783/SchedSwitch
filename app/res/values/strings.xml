@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">调度切换</string>
+    <string name="app_name_zh">调度切换</string>
+    <string name="app_name_en">SchedSwitch</string>
     <string name="accessibility_desc">监听前台应用，打开已选应用时自动切换到狂暴档，离开后切回均衡档。</string>
     <string name="set_title">设置</string>
     <string name="perm_sub">Root / Shizuku · 无障碍 · 电池优化 · 自启动 · 后台锁定 · 后台隐藏</string>

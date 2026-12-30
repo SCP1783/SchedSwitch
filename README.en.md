@@ -55,6 +55,8 @@ Decisions use 2-sample hysteresis on CPU load, temperature and battery level, wi
 
 Follow system (Simplified Chinese when the system is Simplified Chinese, otherwise English), Simplified Chinese, English.
 
+After changing the in-app language, the UI, the persistent notification title and buttons, and home-widget text all follow it; the launcher icon label switches between "调度切换" and "SchedSwitch" via two launcher aliases (activity-alias). MIUI may take a few seconds to refresh the icon label.
+
 ## Build from source
 
 Requires Android SDK (platform + build-tools) and a JDK:

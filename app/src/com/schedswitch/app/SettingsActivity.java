@@ -404,7 +404,11 @@ public class SettingsActivity extends Activity {
         for (int i = 0; i < keys.length; i++) {
             final String k = keys[i];
             body.addView(Ui.rowSel(this, names[i], null, k.equals(cur), null, v -> {
-                Prefs.setLang(this, k); d.dismiss(); recreate();
+                Prefs.setLang(this, k); d.dismiss();
+                new Thread(() -> {
+                    Lang.syncLauncherIcon(getApplicationContext());
+                    h.post(this::recreate);
+                }).start();
             }));
         }
         Ui.button(d, getString(R.string.close), false, v -> d.dismiss());

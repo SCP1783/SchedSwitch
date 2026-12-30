@@ -292,6 +292,7 @@ public final class WidgetRenderer {
 
     public static void render(Context ctx, int providerType, int style, RemoteViews rv, String profile, long deadlineMs, int wDp, int hDp) {
         if (!Profiles.valid(profile)) profile = Profiles.B;
+        ctx = Lang.wrap(ctx);
         boolean dark = ThemeUtil.isDark(ctx);
         int accent = dark ? D_ACCENT : L_ACCENT;
         if (Prefs.dyn(ctx)) {

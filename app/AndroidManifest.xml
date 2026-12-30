@@ -15,12 +15,23 @@
             android:label="@string/app_name"
             android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <meta-data android:name="moe.shizuku.client.V3_SUPPORT" android:value="true" />
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop" />
+        <activity-alias android:name=".LauncherZh" android:targetActivity=".MainActivity"
+            android:label="@string/app_name_zh" android:icon="@drawable/ic_launcher"
+            android:exported="true" android:enabled="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias android:name=".LauncherEn" android:targetActivity=".MainActivity"
+            android:label="@string/app_name_en" android:icon="@drawable/ic_launcher"
+            android:exported="true" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <activity android:name=".AppSelectActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".CustomTimeActivity" android:exported="false"

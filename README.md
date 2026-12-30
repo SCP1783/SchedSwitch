@@ -55,6 +55,8 @@ CPU 上限按每个 cluster 的 `cpuinfo_max_freq` 百分比计算，并吸附�
 
 跟随系统（系统为简体中文时用简体，其余一律 English）、简体中文、English。
 
+软件内切换语言后，界面、通知栏常驻通知标题与按钮、桌面卡片文字都会跟随；桌面图标名称通过双入口（activity-alias）在「调度切换」与 SchedSwitch 之间切换，MIUI 桌面刷新图标名可能有几秒延迟。
+
 ## 从源码构建
 
 需要 Android SDK（platform + build-tools）与 JDK：
