@@ -29,9 +29,10 @@ public class CustomTimeActivity extends Activity {
             try { mins = Integer.parseInt(s); } catch (Exception e) { Toast.makeText(this, R.string.toast_time_invalid, Toast.LENGTH_SHORT).show(); return; }
             if (mins < 1 || mins > 1440) { Toast.makeText(this, R.string.toast_time_invalid, Toast.LENGTH_SHORT).show(); return; }
             new Thread(() -> {
-                final boolean done = Shell.switchTimer(Profiles.C, mins * 60);
+                final String caps = Shell.switchEx(Profiles.C, mins * 60);
+                final String capMsg = caps.isEmpty() ? null : Shell.switchCapsMsg(this, caps);
                 runOnUiThread(() -> {
-                    if (!done) {
+                    if (caps.isEmpty()) {
                         Toast.makeText(this, R.string.toast_tune_fail, Toast.LENGTH_LONG).show();
                         return;
                     }
@@ -40,7 +41,8 @@ public class CustomTimeActivity extends Activity {
                     Prefs.setTimerProfile(this, Profiles.C);
                     WidgetRenderer.refreshAll(this);
                     SchedulerService.ensure(this);
-                    Toast.makeText(this, getString(R.string.toast_time_ok, mins), Toast.LENGTH_SHORT).show();
+                    if (capMsg != null) Toast.makeText(this, capMsg, Toast.LENGTH_LONG).show();
+                    else Toast.makeText(this, getString(R.string.toast_time_ok, mins), Toast.LENGTH_SHORT).show();
                     finish();
                 });
             }).start();

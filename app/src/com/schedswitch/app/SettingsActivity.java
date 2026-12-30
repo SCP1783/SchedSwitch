@@ -51,7 +51,14 @@ public class SettingsActivity extends Activity {
         if (ok) Prefs.setPrivMode(this, "shizuku");
         Toast.makeText(this, ok ? R.string.toast_shizuku_ok : R.string.toast_shizuku_no, Toast.LENGTH_SHORT).show();
         Dialog d = dlgRef;
-        if (d != null && d.isShowing()) buildPermBody(d);
+        if (ok) {
+            new Thread(() -> {
+                Shell.probeCaps(this);
+                h.post(() -> { if (d != null && d.isShowing()) buildPermBody(d); });
+            }).start();
+        } else if (d != null && d.isShowing()) {
+            buildPermBody(d);
+        }
     };
 
     @Override protected void attachBaseContext(Context base) {
@@ -177,7 +184,13 @@ public class SettingsActivity extends Activity {
     private void showPermissionDialog() {
         final Dialog d = Ui.dialog(this, getString(R.string.perm_title), getString(R.string.perm_recheck), null);
         dlgRef = d;
-        d.findViewById(R.id.dlgAction).setOnClickListener(v -> { recheck(); d.dismiss(); });
+        d.findViewById(R.id.dlgAction).setOnClickListener(v -> {
+            recheck();
+            new Thread(() -> {
+                Shell.probeCaps(this);
+                h.post(() -> { if (d.isShowing()) buildPermBody(d); });
+            }).start();
+        });
         buildPermBody(d);
         Ui.button(d, Prefs.hideBg(this) ? getString(R.string.hide_bg_on) : getString(R.string.hide_bg_off), true, v -> onHideBgClick(d));
         Ui.button(d, getString(R.string.close), false, v -> d.dismiss());
@@ -197,10 +210,30 @@ public class SettingsActivity extends Activity {
             Toast.makeText(this, rootOk ? R.string.toast_root_ok : R.string.toast_root_no, Toast.LENGTH_SHORT).show();
             buildPermBody(d);
         }, false, null, rootActive ? null : ("shizuku".equals(mode) ? getString(R.string.perm_switch) : getString(R.string.perm_use))));
-        body.addView(permRow(d, getString(R.string.perm_shizuku), shizukuActive, v -> {
+        String szSub = null;
+        int szSubColor = R.color.text_secondary;
+        if (shizukuGranted) {
+            String caps = Shell.lastCaps(this);
+            if (caps.isEmpty()) {
+                szSub = getString(R.string.caps_probing);
+                new Thread(() -> {
+                    Shell.probeCaps(this);
+                    h.post(() -> { if (d.isShowing()) buildPermBody(d); });
+                }).start();
+            } else {
+                szSub = Shell.capsSummary(this, caps);
+                if (Shell.capsNoneOn(caps)) szSub = szSub + getString(R.string.caps_none_suffix);
+                szSubColor = Shell.capsAllOn(caps) ? R.color.text_secondary : R.color.warn;
+            }
+        }
+        body.addView(permRowSub(d, getString(R.string.perm_shizuku), shizukuActive, szSub, szSubColor, v -> {
             Prefs.setPrivMode(this, "shizuku");
             if (Shell.shizukuGranted()) {
                 Toast.makeText(this, R.string.toast_shizuku_ok, Toast.LENGTH_SHORT).show();
+                new Thread(() -> {
+                    Shell.probeCaps(this);
+                    h.post(() -> { if (d.isShowing()) buildPermBody(d); });
+                }).start();
             } else if (!Shell.shizukuInstalled()) {
                 Toast.makeText(this, R.string.toast_shizuku_missing, Toast.LENGTH_LONG).show();
             } else if (!Shell.shizukuAvailable()) {
@@ -233,15 +266,22 @@ public class SettingsActivity extends Activity {
     }
 
     private LinearLayout permRow(Dialog d, String title, boolean ok, View.OnClickListener goSet, boolean manual, View.OnClickListener onManual, String customAction) {
+        return permRowSub(d, title, ok, null, R.color.text_secondary, goSet, manual, onManual, customAction);
+    }
+
+    private LinearLayout permRowSub(Dialog d, String title, boolean ok, String sub, int subColor, View.OnClickListener goSet, boolean manual, View.OnClickListener onManual, String customAction) {
         Context ctx = d.getContext();
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(ctx, 11), Ui.dp(ctx, 9), Ui.dp(ctx, 11), Ui.dp(ctx, 9));
+        box.setBackgroundResource(R.drawable.bg_dbtn);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = Ui.dp(ctx, 6);
+        box.setLayoutParams(lp);
         LinearLayout r = new LinearLayout(ctx);
         r.setOrientation(LinearLayout.HORIZONTAL);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(Ui.dp(ctx, 11), Ui.dp(ctx, 9), Ui.dp(ctx, 11), Ui.dp(ctx, 9));
-        r.setBackgroundResource(R.drawable.bg_dbtn);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = Ui.dp(ctx, 6);
-        r.setLayoutParams(lp);
+        box.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView t = new TextView(ctx);
         t.setText(title); t.setTextSize(13); t.setTextColor(ctx.getColor(R.color.text_primary));
         r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -272,7 +312,16 @@ public class SettingsActivity extends Activity {
                 r.addView(m);
             }
         }
-        return r;
+        if (sub != null && !sub.isEmpty()) {
+            TextView sv = new TextView(ctx);
+            sv.setText(sub);
+            sv.setTextSize(11);
+            sv.setTextColor(ctx.getColor(subColor));
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sp.topMargin = Ui.dp(ctx, 4);
+            box.addView(sv, sp);
+        }
+        return box;
     }
 
     private void onHideBgClick(Dialog d) {
@@ -584,7 +633,7 @@ public class SettingsActivity extends Activity {
         LinearLayout body = Ui.body(d);
         String ver = "Beta1.0";
         try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) {}
-        TextView tv = Ui.text(this, getString(R.string.app_name) + " " + getString(R.string.about_ver, ver) + "\n\n" + getString(R.string.about_msg), 13, R.color.text_primary);
+        TextView tv = Ui.text(this, getString(R.string.app_name) + " " + getString(R.string.about_ver, ver) + "\n\n" + getString(R.string.about_msg) + "\n\n" + getString(R.string.about_author), 13, R.color.text_primary);
         body.addView(tv);
         Ui.button(d, getString(R.string.close), false, v -> d.dismiss());
         d.show();

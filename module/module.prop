@@ -1,6 +1,6 @@
 id=vm_tune
 name=VM Tune + SchedSwitch adaptive profiles
-version=3.1
-versionCode=4
-author=lag-fix
+version=3.2
+versionCode=5
+author=SCP1783
 description=Adaptive four-profile scheduler/VM tuning with dynamic frequency caps (performance 80-90%, balanced 65-80%, berserk 85-100% with ~45% floor, power 40-50%), normalized per CPU cluster and MemTotal. State file /data/adb/vm_tune_profile; watchdog reverts timed berserk back to balance.

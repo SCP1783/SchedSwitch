@@ -18,9 +18,12 @@ public class NotificationActionReceiver extends BroadcastReceiver {
         new Thread(() -> {
             try {
                 Shell.init(app);
-                if (!Shell.switchProfile(p)) {
+                String caps = Shell.switchEx(p, 0);
+                if (caps.isEmpty()) {
                     new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
                             android.widget.Toast.makeText(app, R.string.toast_tune_fail, android.widget.Toast.LENGTH_LONG).show());
+                } else {
+                    Shell.notifySwitchCaps(app, caps);
                 }
                 try {
                     Intent r = new Intent(app, SchedulerService.class).setAction("refresh");

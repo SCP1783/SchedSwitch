@@ -104,6 +104,8 @@
             android:textSize="11sp" android:textColor="@color/green" />
         <TextView android:id="@+id/tvLive" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="4dp" android:textSize="11sp" android:textColor="@color/text_secondary" />
+        <TextView android:id="@+id/tvCaps" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:textSize="11sp" android:textColor="@color/text_secondary" />
     </LinearLayout>
 </LinearLayout>
 </ScrollView>

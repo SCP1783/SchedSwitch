@@ -66,6 +66,9 @@ public final class Prefs {
     public static boolean manualLock(Context c) { return sp(c).getBoolean("manual_lock", false); }
     public static void setManualLock(Context c, boolean b) { sp(c).edit().putBoolean("manual_lock", b).apply(); }
 
+    public static String tuneCaps(Context c) { return sp(c).getString("tune_caps", ""); }
+    public static void setTuneCaps(Context c, String v) { sp(c).edit().putString("tune_caps", v == null ? "" : v).apply(); }
+
     public static String privMode(Context c) { return sp(c).getString("priv_mode", ""); }
     public static void setPrivMode(Context c, String m) { sp(c).edit().putString("priv_mode", m == null ? "" : m).apply(); }
 

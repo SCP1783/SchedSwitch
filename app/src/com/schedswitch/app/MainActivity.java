@@ -21,7 +21,7 @@ import java.util.Locale;
 import java.util.Set;
 
 public class MainActivity extends Activity {
-    private TextView tvCurrent, tvAutoSub, tvStatus, tvLive;
+    private TextView tvCurrent, tvAutoSub, tvStatus, tvLive, tvCaps;
     private LinearLayout tileA, tileB, tileC, tileD;
     private String profile = Profiles.B;
     private boolean rootOk = false;
@@ -40,6 +40,7 @@ public class MainActivity extends Activity {
         tvAutoSub = findViewById(R.id.tvAutoSub);
         tvStatus = findViewById(R.id.tvStatus);
         tvLive = findViewById(R.id.tvLive);
+        tvCaps = findViewById(R.id.tvCaps);
         tileA = findViewById(R.id.tileA);
         tileB = findViewById(R.id.tileB);
         tileC = findViewById(R.id.tileC);
@@ -78,6 +79,7 @@ public class MainActivity extends Activity {
         }
         new Thread(() -> {
             final boolean r = !Shell.activeMode(this).isEmpty();
+            Shell.probeCaps(this);
             runOnUiThread(() -> { rootOk = r; updateUi(); });
         }).start();
         WidgetRenderer.refreshAll(this);
@@ -92,6 +94,10 @@ public class MainActivity extends Activity {
         ThemeUtil.applyBackground(this);
         updateUi();
         WidgetRenderer.refreshAll(this);
+        new Thread(() -> {
+            Shell.probeCaps(this);
+            runOnUiThread(this::updateUi);
+        }).start();
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -127,7 +133,8 @@ public class MainActivity extends Activity {
 
     private void applyProfile(final String key) {
         new Thread(() -> {
-            if (!Shell.switchProfile(key)) {
+            final String caps = Shell.switchEx(key, 0);
+            if (caps.isEmpty()) {
                 runOnUiThread(() -> {
                     Toast.makeText(this, R.string.toast_tune_fail, Toast.LENGTH_LONG).show();
                     updateUi();
@@ -136,6 +143,7 @@ public class MainActivity extends Activity {
             }
             String st = Shell.readState();
             final String now = Profiles.valid(st) ? st : key;
+            final String capMsg = Shell.switchCapsMsg(this, caps);
             runOnUiThread(() -> {
                 profile = now;
                 Prefs.setProfile(this, now);
@@ -143,16 +151,18 @@ public class MainActivity extends Activity {
                 updateUi();
                 WidgetRenderer.refreshAll(this);
                 SchedulerService.ensure(this);
-                Toast.makeText(this, getString(R.string.toast_switched, Profiles.title(this, now)), Toast.LENGTH_SHORT).show();
+                if (capMsg != null) Toast.makeText(this, capMsg, Toast.LENGTH_LONG).show();
+                else Toast.makeText(this, getString(R.string.toast_switched, Profiles.title(this, now)), Toast.LENGTH_SHORT).show();
             });
         }).start();
     }
 
     private void applyTimer(final int mins) {
         new Thread(() -> {
-            final boolean ok = Shell.switchTimer(Profiles.C, mins * 60);
+            final String caps = Shell.switchEx(Profiles.C, mins * 60);
+            final String capMsg = caps.isEmpty() ? null : Shell.switchCapsMsg(this, caps);
             runOnUiThread(() -> {
-                if (!ok) { Toast.makeText(this, R.string.toast_tune_fail, Toast.LENGTH_LONG).show(); return; }
+                if (caps.isEmpty()) { Toast.makeText(this, R.string.toast_tune_fail, Toast.LENGTH_LONG).show(); return; }
                 profile = Profiles.C;
                 Prefs.setProfile(this, Profiles.C);
                 Prefs.setDeadlineMs(this, System.currentTimeMillis() + mins * 60000L);
@@ -160,7 +170,8 @@ public class MainActivity extends Activity {
                 updateUi();
                 WidgetRenderer.refreshAll(this);
                 SchedulerService.ensure(this);
-                Toast.makeText(this, getString(R.string.toast_timer, mins), Toast.LENGTH_SHORT).show();
+                if (capMsg != null) Toast.makeText(this, capMsg, Toast.LENGTH_LONG).show();
+                else Toast.makeText(this, getString(R.string.toast_timer, mins), Toast.LENGTH_SHORT).show();
             });
         }).start();
     }
@@ -232,6 +243,18 @@ public class MainActivity extends Activity {
         }
         tvLive.setText(sb.toString());
         tvLive.setTextColor(ThemeUtil.isDark(this) ? 0xFFF2F4F8 : 0xFF1A1A1A);
+        String caps = Shell.lastCaps(this);
+        String capSum = Shell.capsSummary(this, caps);
+        if (capSum.isEmpty()) {
+            tvCaps.setVisibility(View.GONE);
+        } else {
+            tvCaps.setVisibility(View.VISIBLE);
+            tvCaps.setText(capSum);
+            boolean allOk = Shell.capsAllOn(caps);
+            boolean none = Shell.capsNoneOn(caps);
+            tvCaps.setTextColor(allOk ? (ThemeUtil.isDark(this) ? 0xFFF2F4F8 : 0xFF1A1A1A) : getColor(R.color.warn));
+            if (none) tvCaps.setText(capSum + getString(R.string.caps_none_suffix));
+        }
         ThemeUtil.applyAccent(this, ThemeUtil.adaptiveAccent(this));
         ThemeUtil.applyBgText(this);
         ThemeUtil.applyAlpha(this);

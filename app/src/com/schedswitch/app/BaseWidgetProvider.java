@@ -34,6 +34,10 @@ public abstract class BaseWidgetProvider extends AppWidgetProvider {
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
                 android.widget.Toast.makeText(c.getApplicationContext(), res, android.widget.Toast.LENGTH_LONG).show());
     }
+    private static void toastMsg(final Context c, final String msg) {
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                android.widget.Toast.makeText(c.getApplicationContext(), msg, android.widget.Toast.LENGTH_LONG).show());
+    }
 
     @Override public void onReceive(Context c, final Intent i) {
         super.onReceive(c, i);
@@ -47,17 +51,23 @@ public abstract class BaseWidgetProvider extends AppWidgetProvider {
                 @Override public void run() {
                     try {
                         if (ACTION_SWITCH.equals(a) && Profiles.valid(prof)) {
-                            if (Shell.switchProfile(prof)) {
+                            String caps = Shell.switchEx(prof, 0);
+                            if (!caps.isEmpty()) {
                                 Prefs.setProfile(c, prof);
                                 Prefs.clearTimer(c);
+                                String cm = Shell.switchCapsMsg(c, caps);
+                                if (cm != null) toastMsg(c, cm);
                             } else {
                                 toast(c, R.string.toast_tune_fail);
                             }
                         } else if (ACTION_TIMER.equals(a) && mins > 0) {
-                            if (Shell.switchTimer(Profiles.C, mins * 60)) {
+                            String caps = Shell.switchEx(Profiles.C, mins * 60);
+                            if (!caps.isEmpty()) {
                                 Prefs.setProfile(c, Profiles.C);
                                 Prefs.setDeadlineMs(c, System.currentTimeMillis() + mins * 60000L);
                                 Prefs.setTimerProfile(c, Profiles.C);
+                                String cm = Shell.switchCapsMsg(c, caps);
+                                if (cm != null) toastMsg(c, cm);
                             } else {
                                 toast(c, R.string.toast_tune_fail);
                             }

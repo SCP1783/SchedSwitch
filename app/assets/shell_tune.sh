@@ -1,15 +1,19 @@
 #!/system/bin/sh
-# sched_tune_v3
+# sched_tune_v4
 # Non-root (Shizuku / ADB shell) adaptive engine.
-# Uses only /data/local/tmp and sysfs/proc nodes writable by the shell identity.
+# Probes CPU / memory / IO writability independently (write current value back)
+# and applies only the groups that are writable. Publishes results to sched_caps.
 BASE=/data/local/tmp/schedswitch
 STATE=$BASE/profile
 DEADLINE=$BASE/deadline
 PUB=/data/local/tmp/sched_state
 PUB_DL=/data/local/tmp/sched_deadline
 PUB_CAP=/data/local/tmp/sched_cap
+PUB_CAPS=/data/local/tmp/sched_caps
 VOTE=$BASE/vote
 PREV=$BASE/stat
+CPU_ROOT=/sys/devices/system/cpu
+LMK=/sys/module/lowmemorykiller/parameters/minfree
 mkdir -p $BASE 2>/dev/null
 
 band() {
@@ -57,7 +61,7 @@ load_pct() {
   t=$((u + n + s + i + w + x + y + z)); id=$((i + w))
   pt=0; pi=0
   [ -f "$PREV" ] && read -r pt pi < "$PREV" 2>/dev/null
-  echo "$t $id" > "$PREV" 2>/dev/null
+  { echo "$t $id" > "$PREV"; } 2>/dev/null
   dt=$((t - pt)); di=$((id - pi))
   if [ "$dt" -le 0 ]; then echo 0; return; fi
   b=$(((dt - di) * 100 / dt))
@@ -80,6 +84,39 @@ temp_c() {
   echo "$best"
 }
 
+# write-back probe: writable only if the current value can be written back unchanged
+wtest() {
+  f="$1"
+  [ -f "$f" ] || return 1
+  v=$(cat "$f" 2>/dev/null)
+  [ -n "$v" ] || return 1
+  { echo "$v" > "$f"; } 2>/dev/null || return 1
+  return 0
+}
+
+probe_cpu() {
+  any=0
+  for d in $CPU_ROOT/cpu[0-9]*; do
+    [ -d "$d/cpufreq" ] || continue
+    if wtest "$d/cpufreq/scaling_max_freq"; then any=1; fi
+  done
+  echo "$any"
+}
+
+probe_mem() {
+  if wtest /proc/sys/vm/swappiness; then echo 1; else echo 0; fi
+}
+
+probe_io() {
+  any=0
+  for b in /sys/block/*; do
+    q="$b/queue"
+    [ -f "$q/scheduler" ] || [ -f "$q/read_ahead_kb" ] || continue
+    if wtest "$q/scheduler" || wtest "$q/read_ahead_kb"; then any=1; fi
+  done
+  echo "$any"
+}
+
 apply_caps() {
   p="$1"
   set -- $(band "$p")
@@ -96,14 +133,14 @@ apply_caps() {
   idx=$prev
   if [ "$vote" = "$pv" ]; then pc=$((pc + 1)); else pv=$vote; pc=1; fi
   if [ "$pc" -ge 2 ] && [ "$pv" != "$prev" ]; then idx=$pv; pc=0; fi
-  echo "$idx" > "$VOTE" 2>/dev/null
+  { echo "$idx" > "$VOTE"; } 2>/dev/null
   mid=$(((lo + hi) / 2))
   if [ "$idx" -eq 0 ]; then ratio=$lo
   elif [ "$idx" -eq 2 ]; then ratio=$hi
   else ratio=$mid
   fi
   ok=0
-  for d in /sys/devices/system/cpu/cpu[0-9]*; do
+  for d in $CPU_ROOT/cpu[0-9]*; do
     fd="$d/cpufreq"
     [ -w "$fd/scaling_max_freq" ] || continue
     fmax=$(cat "$fd/cpuinfo_max_freq" 2>/dev/null)
@@ -120,38 +157,113 @@ apply_caps() {
     [ "$ni" -le "$nm" ] || ni=$nm
     cm=$(cat "$fd/scaling_min_freq" 2>/dev/null)
     if [ "$ni" -gt "$cm" ]; then
-      echo "$nm" > "$fd/scaling_max_freq" 2>/dev/null
-      echo "$ni" > "$fd/scaling_min_freq" 2>/dev/null
+      { echo "$nm" > "$fd/scaling_max_freq"; } 2>/dev/null
+      { echo "$ni" > "$fd/scaling_min_freq"; } 2>/dev/null
     else
-      echo "$ni" > "$fd/scaling_min_freq" 2>/dev/null
-      echo "$nm" > "$fd/scaling_max_freq" 2>/dev/null
+      { echo "$ni" > "$fd/scaling_min_freq"; } 2>/dev/null
+      { echo "$nm" > "$fd/scaling_max_freq"; } 2>/dev/null
     fi
     rb=$(cat "$fd/scaling_max_freq" 2>/dev/null)
     [ "$rb" = "$nm" ] && ok=1
-    [ "$d" = "/sys/devices/system/cpu/cpu0" ] && echo "$rb" > "$PUB_CAP" 2>/dev/null
+    [ "$d" = "/sys/devices/system/cpu/cpu0" ] && { echo "$rb" > "$PUB_CAP"; } 2>/dev/null
   done
   chmod 644 "$PUB_CAP" "$PUB" "$PUB_DL" 2>/dev/null
   [ "$ok" -eq 1 ]
 }
 
+apply_mem() {
+  p="$1"
+  case "$p" in
+    performance) swap=80;  mf_p=7; ef_p=13; lmk="20 25 30 35 60 88" ;;
+    balance)     swap=100; mf_p=9; ef_p=13; lmk="13 18 27 35 60 88" ;;
+    berserk)     swap=60;  mf_p=9; ef_p=18; lmk="20 25 30 35 60 88" ;;
+    power)       swap=100; mf_p=7; ef_p=9;  lmk="20 25 30 35 60 88" ;;
+    *)           swap=100; mf_p=9; ef_p=13; lmk="13 18 27 35 60 88" ;;
+  esac
+  { echo "$swap" > /proc/sys/vm/swappiness; } 2>/dev/null
+  mem_kb=$(awk '/MemTotal/{print $2}' /proc/meminfo 2>/dev/null)
+  [ -n "$mem_kb" ] || mem_kb=4194304
+  mem_pages=$((mem_kb / 4))
+  mf=$((mem_kb * mf_p / 1000)); [ "$mf" -lt 8192 ] && mf=8192; [ "$mf" -gt 65536 ] && mf=65536
+  ef=$((mem_kb * ef_p / 1000)); [ "$ef" -lt 16384 ] && ef=16384; [ "$ef" -gt 131072 ] && ef=131072
+  [ -f /proc/sys/vm/min_free_kbytes ] && { echo "$mf" > /proc/sys/vm/min_free_kbytes; } 2>/dev/null
+  [ -f /proc/sys/vm/extra_free_kbytes ] && { echo "$ef" > /proc/sys/vm/extra_free_kbytes; } 2>/dev/null
+  if [ -f "$LMK" ]; then
+    s=""
+    cap=$((mem_pages * 200 / 1000))
+    for perm in $lmk; do
+      pg=$((mem_pages * perm / 1000))
+      [ "$pg" -lt 4096 ] && pg=4096
+      [ "$pg" -gt "$cap" ] && pg=$cap
+      s="${s:+$s,}$pg"
+    done
+    [ -n "$s" ] && { echo "$s" > "$LMK"; } 2>/dev/null
+  fi
+  return 0
+}
+
+apply_io() {
+  p="$1"
+  if [ "$p" = "berserk" ]; then prefs="noop kyber mq-deadline bfq deadline"
+  else prefs="bfq mq-deadline kyber noop deadline"
+  fi
+  for b in /sys/block/*; do
+    q="$b/queue"
+    sf="$q/scheduler"
+    if [ -f "$sf" ]; then
+      avail=$(cat "$sf" 2>/dev/null)
+      for s in $prefs; do
+        case " $avail " in *"[$s]"*|*" $s "*)
+          { echo "$s" > "$sf"; } 2>/dev/null
+          break
+          ;;
+        esac
+      done
+    fi
+    if [ -f "$q/read_ahead_kb" ]; then
+      ra=512
+      [ "$p" = "berserk" ] && [ "$b" = "/sys/block/mmcblk0" ] && ra=1024
+      { echo "$ra" > "$q/read_ahead_kb"; } 2>/dev/null
+    fi
+  done
+  return 0
+}
+
+publish_caps() {
+  { echo "cpu=$1 mem=$2 io=$3" > "$PUB_CAPS"; } 2>/dev/null
+  chmod 644 "$PUB_CAPS" 2>/dev/null
+  echo "cpu=$1 mem=$2 io=$3"
+}
+
 case "$1" in
   performance|balance|berserk|power)
-    if apply_caps "$1"; then
-      echo "$1" > "$STATE"; chmod 644 "$STATE" 2>/dev/null
-      echo "$1" > "$PUB"; chmod 644 "$PUB" 2>/dev/null
-      if [ -n "$2" ]; then
-        dl=$(($(date +%s) + $2))
-        echo "$dl" > "$DEADLINE"; echo "$dl" > "$PUB_DL"; chmod 644 "$PUB_DL" 2>/dev/null
-      else rm -f "$DEADLINE" "$PUB_DL"; fi
-      echo "switched to $1"
-    else
+    p=$1
+    cpu_ok=0; mem_ok=0; io_ok=0
+    if apply_caps "$p"; then cpu_ok=1; fi
+    if [ "$(probe_mem)" = "1" ]; then mem_ok=1; apply_mem "$p"; fi
+    if [ "$(probe_io)" = "1" ]; then io_ok=1; apply_io "$p"; fi
+    publish_caps $cpu_ok $mem_ok $io_ok >/dev/null
+    if [ "$cpu_ok" -eq 0 ] && [ "$mem_ok" -eq 0 ] && [ "$io_ok" -eq 0 ]; then
       echo "ERR:sysfs-not-writable"
       exit 1
     fi
+    echo "$p" > "$STATE"; chmod 644 "$STATE" 2>/dev/null
+    echo "$p" > "$PUB"; chmod 644 "$PUB" 2>/dev/null
+    if [ -n "$2" ]; then
+      dl=$(($(date +%s) + $2))
+      echo "$dl" > "$DEADLINE"; echo "$dl" > "$PUB_DL"; chmod 644 "$PUB_DL" 2>/dev/null
+    else rm -f "$DEADLINE" "$PUB_DL"; fi
+    echo "switched to $p cpu=$cpu_ok mem=$mem_ok io=$io_ok"
+    ;;
+  caps)
+    publish_caps $(probe_cpu) $(probe_mem) $(probe_io)
     ;;
   tick)
     p=$(cat "$STATE" 2>/dev/null); [ -n "$p" ] || p=balance
+    c=$(cat "$PUB_CAPS" 2>/dev/null)
     apply_caps "$p" || echo "ERR:sysfs-not-writable"
+    case "$c" in *mem=1*) apply_mem "$p" ;; esac
+    case "$c" in *io=1*) apply_io "$p" ;; esac
     ;;
-  *) echo "usage: shell_tune.sh performance|balance|berserk|power [seconds] | tick" ;;
+  *) echo "usage: shell_tune.sh performance|balance|berserk|power [seconds] | caps | tick" ;;
 esac

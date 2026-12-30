@@ -22,6 +22,7 @@ public final class Shell {
     public static final String PUB_STATE = "/data/local/tmp/sched_state";
     public static final String PUB_DEADLINE = "/data/local/tmp/sched_deadline";
     public static final String PUB_CAP = "/data/local/tmp/sched_cap";
+    public static final String PUB_CAPS = "/data/local/tmp/sched_caps";
     private static final String SHELL_TUNE = "/data/local/tmp/schedswitch/shell_tune.sh";
     private static final String TOKEN = "com.schedswitch.app.IPrivilegedService";
     private static final int TRANSACT_EXEC = 1;
@@ -147,7 +148,7 @@ public final class Shell {
     /** 无 Root 时把随包提供的 shell 引擎写入 /data/local/tmp 并通过 Shizuku 执行。 */
     private static void ensureShellTune() {
         if (!useShizuku() || sCtx == null) return;
-        String[] probe = shizukuCall(TRANSACT_EXEC, "grep -q sched_tune_v3 " + SHELL_TUNE + " 2>/dev/null && echo ok", "");
+        String[] probe = shizukuCall(TRANSACT_EXEC, "grep -q sched_tune_v4 " + SHELL_TUNE + " 2>/dev/null && echo ok", "");
         if ("ok".equals(probe[0]) && "0".equals(probe[2])) return;
         try {
             BufferedReader r = new BufferedReader(new InputStreamReader(sCtx.getAssets().open("shell_tune.sh"), "UTF-8"));
@@ -171,11 +172,110 @@ public final class Shell {
         return "sh " + SHELL_TUNE + " " + key + (seconds > 0 ? " " + seconds : "");
     }
 
+    public static final String CAPS_ALL = "cpu=1 mem=1 io=1";
+    private static String sCaps = "";
+
+    /** 解析输出里的 cpu=/mem=/io= 标记，如 "switched to berserk cpu=1 mem=0 io=0"；没有则返回空串。 */
+    public static String extractCaps(String out) {
+        if (out == null) return "";
+        String c = tok(out, "cpu"), m = tok(out, "mem"), io = tok(out, "io");
+        if (c.isEmpty() || m.isEmpty() || io.isEmpty()) return "";
+        return c + " " + m + " " + io;
+    }
+    private static String tok(String out, String key) {
+        String k = key + "=";
+        int i = out.indexOf(k);
+        if (i < 0 || i + k.length() >= out.length()) return "";
+        char v = out.charAt(i + k.length());
+        if (v != '0' && v != '1') return "";
+        return k + v;
+    }
+    public static boolean capOn(String caps, String key) {
+        return caps != null && caps.contains(key + "=1");
+    }
+    public static boolean capsAllOn(String caps) {
+        return capOn(caps, "cpu") && capOn(caps, "mem") && capOn(caps, "io");
+    }
+    public static boolean capsNoneOn(String caps) {
+        return caps != null && !caps.isEmpty() && !capOn(caps, "cpu") && !capOn(caps, "mem") && !capOn(caps, "io");
+    }
+
+    /** 切换档位（可选定时），成功返回能力串 "cpu=1 mem=0 io=0"（Root 路径恒为全 1），失败返回空串。 */
+    public static String switchEx(String key, int seconds) {
+        String out = run(tuneCmd(key, seconds));
+        String caps = extractCaps(out);
+        if (!out.contains("switched")) {
+            if (!caps.isEmpty()) sCaps = caps;
+            return "";
+        }
+        if (caps.isEmpty()) caps = CAPS_ALL;
+        sCaps = caps;
+        return caps;
+    }
     public static boolean switchProfile(String key) {
-        return run(tuneCmd(key, 0)).contains("switched");
+        return !switchEx(key, 0).isEmpty();
     }
     public static boolean switchTimer(String key, int seconds) {
-        return run(tuneCmd(key, seconds)).contains("switched");
+        return !switchEx(key, seconds).isEmpty();
+    }
+
+    /** 探测当前身份可调的项（CPU / 内存 / IO），结果写入 sCaps 与偏好。 */
+    public static String probeCaps(Context c) {
+        String caps;
+        if (!useShizuku() && hasRoot()) {
+            caps = CAPS_ALL;
+        } else {
+            ensureShellTune();
+            String out = run("sh " + SHELL_TUNE + " caps");
+            caps = extractCaps(out);
+            if (caps.isEmpty()) caps = extractCaps(readFile(PUB_CAPS));
+        }
+        if (!caps.isEmpty()) {
+            sCaps = caps;
+            if (c != null) Prefs.setTuneCaps(c, caps);
+        }
+        return caps;
+    }
+    public static String lastCaps(Context c) {
+        if (!sCaps.isEmpty()) return sCaps;
+        String p = c == null ? "" : Prefs.tuneCaps(c);
+        if (p != null && !p.isEmpty()) sCaps = p;
+        return sCaps;
+    }
+    private static String names(Context c, boolean cpu, boolean mem, boolean io, boolean on) {
+        String sep = c.getString(R.string.cap_sep);
+        StringBuilder sb = new StringBuilder();
+        if (cpu == on) addName(sb, c.getString(R.string.cap_name_cpu), sep);
+        if (mem == on) addName(sb, c.getString(R.string.cap_name_mem), sep);
+        if (io == on) addName(sb, c.getString(R.string.cap_name_io), sep);
+        return sb.toString();
+    }
+    private static void addName(StringBuilder sb, String n, String sep) {
+        if (sb.length() > 0) sb.append(sep);
+        sb.append(n);
+    }
+    /** 能力摘要：全部可调 / 部分可调 / 全部不可调；未知（空串）返回空串。 */
+    public static String capsSummary(Context c, String caps) {
+        if (caps == null || caps.isEmpty()) return "";
+        if (capsAllOn(caps)) return c.getString(R.string.caps_all_ok);
+        boolean cpu = capOn(caps, "cpu"), mem = capOn(caps, "mem"), io = capOn(caps, "io");
+        if (!cpu && !mem && !io) return c.getString(R.string.caps_none);
+        return c.getString(R.string.caps_partial, names(c, cpu, mem, io, true), names(c, cpu, mem, io, false));
+    }
+    /** 切换成功后的提示文案：全部可调返回 null；部分可调返回部分提示；全部不可调返回失败提示。 */
+    public static String switchCapsMsg(Context c, String caps) {
+        if (caps == null || caps.isEmpty() || capsAllOn(caps)) return null;
+        boolean cpu = capOn(caps, "cpu"), mem = capOn(caps, "mem"), io = capOn(caps, "io");
+        if (!cpu && !mem && !io) return c.getString(R.string.toast_tune_fail);
+        return c.getString(R.string.toast_caps_partial, names(c, cpu, mem, io, true), names(c, cpu, mem, io, false));
+    }
+    /** 切换成功后的异步提示（非主线程入口用）。 */
+    public static void notifySwitchCaps(final Context c, final String caps) {
+        if (c == null) return;
+        final String msg = switchCapsMsg(c, caps);
+        if (msg == null) return;
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                android.widget.Toast.makeText(c.getApplicationContext(), msg, android.widget.Toast.LENGTH_LONG).show());
     }
 
     public static String readFile(String path) {
