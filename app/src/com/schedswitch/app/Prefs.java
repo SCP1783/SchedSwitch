@@ -9,6 +9,21 @@ import java.util.Set;
 public final class Prefs {
     private static final String N = "sched";
     public static SharedPreferences sp(Context c) { return c.getSharedPreferences(N, 0); }
+
+    /** 一次性迁移旧档位键：conservative → performance(A)，performance → berserk(C)。 */
+    public static void migrate(Context c) {
+        SharedPreferences p = sp(c);
+        if (p.getBoolean("keys_v2", false)) return;
+        SharedPreferences.Editor e = p.edit();
+        String pr = p.getString("profile", "");
+        if ("conservative".equals(pr)) e.putString("profile", Profiles.A);
+        else if ("performance".equals(pr)) e.putString("profile", Profiles.C);
+        String tp = p.getString("timer_profile", "");
+        if ("conservative".equals(tp)) e.putString("timer_profile", Profiles.A);
+        else if ("performance".equals(tp)) e.putString("timer_profile", Profiles.C);
+        e.putBoolean("keys_v2", true).apply();
+    }
+
     public static String profile(Context c) { return sp(c).getString("profile", Profiles.B); }
     public static void setProfile(Context c, String p) { sp(c).edit().putString("profile", p).apply(); }
     public static Set<String> selected(Context c) { return new HashSet<String>(sp(c).getStringSet("selected", new HashSet<String>())); }

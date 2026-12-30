@@ -33,7 +33,9 @@ public final class Shell {
     private static long sLastBindTry = 0;
 
     public static void init(Context c) {
-        if (sCtx == null && c != null) sCtx = c.getApplicationContext();
+        if (c == null) return;
+        if (sCtx == null) sCtx = c.getApplicationContext();
+        Prefs.migrate(sCtx);
     }
 
     /** 二选一：Root 与 Shizuku 由用户选定其一；未选定时优先 Root，无 Root 才用 Shizuku。 */
@@ -145,7 +147,7 @@ public final class Shell {
     /** 无 Root 时把随包提供的 shell 引擎写入 /data/local/tmp 并通过 Shizuku 执行。 */
     private static void ensureShellTune() {
         if (!useShizuku() || sCtx == null) return;
-        String[] probe = shizukuCall(TRANSACT_EXEC, "test -f " + SHELL_TUNE + " && echo ok", "");
+        String[] probe = shizukuCall(TRANSACT_EXEC, "grep -q sched_tune_v3 " + SHELL_TUNE + " 2>/dev/null && echo ok", "");
         if ("ok".equals(probe[0]) && "0".equals(probe[2])) return;
         try {
             BufferedReader r = new BufferedReader(new InputStreamReader(sCtx.getAssets().open("shell_tune.sh"), "UTF-8"));

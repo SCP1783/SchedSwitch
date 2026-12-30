@@ -14,7 +14,7 @@ import java.lang.reflect.Method;
  * - 真实背景模糊：Android 12+ 且 SurfaceFlinger 支持背景模糊，并且系统允许跨窗口模糊时，
  *   直接在窗口上启用 FLAG_BLUR_BEHIND + setBackgroundBlurRadius，由系统做真实模糊；
  * - 真实折射：Android 13+ 提供 AGSL RuntimeShader（保留能力标记，供后续接入真实折射着色器）；
- * - 其余设备自动回退到 Canvas 模拟液态玻璃。
+ * - 其余设备（含本机 oxygen / Android 10 / MIUI 12）自动回退到 Canvas 模拟液态玻璃。
  */
 public final class GlassEngine {
     private static int sBlur = -1;      // -1 未探测, 0 不可用, 1 可用

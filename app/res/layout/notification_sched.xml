@@ -29,6 +29,19 @@
             android:textSize="13sp"
             android:textStyle="bold"
             android:textColor="@color/notif_text" />
+
+        <TextView
+            android:id="@+id/tvNEnv"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="6dp"
+            android:layout_marginRight="6dp"
+            android:gravity="center"
+            android:textSize="11sp"
+            android:singleLine="true"
+            android:textColor="@color/notif_sub"
+            android:text="" />
     </LinearLayout>
 
     <LinearLayout

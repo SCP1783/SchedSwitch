@@ -2,33 +2,57 @@
 
 English | [简体中文](README.zh-CN.md)
 
-A lightweight Android scheduler / VM tuning switcher with four adaptive profiles, per-app auto switch, timed revert, home-screen widgets, and liquid-glass UI.
+A lightweight Android scheduler / VM tuning switcher with four adaptive profiles, per-app auto switch, timed revert, home-screen widgets, a persistent notification, and liquid-glass UI.
+
+## Download and install
+
+GitHub Releases ships two ready-made assets — no need to build:
+
+| Asset | Description |
+|---|---|
+| `SchedSwitch-Beta1.1.apk` | Signed install package (application ID `com.schedswitch.app`) |
+| `vm_tune-v3.1.zip` | `vm_tune` Magisk module (adaptive tuning engine) |
+
+**With Root (recommended, full tuning works)**
+
+1. Flash `vm_tune-v3.1.zip` in Magisk (Modules → Install from storage), then reboot.
+2. Install `SchedSwitch-Beta1.1.apk`.
+3. Open the app → gear icon → Permissions: grant Root and Accessibility.
+
+**Without Root (Shizuku only)**
+
+1. Install `SchedSwitch-Beta1.1.apk`, install and start Shizuku.
+2. Open the app → Settings → Permissions → tap **Grant** on the **Shizuku / ADB access** row and allow in the Shizuku dialog.
+
+> Note: tuning writes kernel nodes (`scaling_max_freq`, `swappiness`, LMK `minfree`, etc.), which the plain shell identity (uid 2000) cannot write on most phones. Without Root the app still opens and provides the UI, notification, home widgets, timers and per-app auto switch, but actual frequency/memory tuning will not take effect on most devices: the app shows "Tuning not applied: root write permission required; profile unchanged" and keeps the previous profile. Tuning only takes effect when the device lets the shell identity write those nodes, or when Shizuku itself was started with Root.
 
 ## Privilege model (choose one of two)
 
 Root and Shizuku are mutually exclusive; select one in the app's permission dialog:
 
-- **Root**: uses `su` exclusively; Shizuku is not used. Tuning is delivered by the included `vm_tune` Magisk module (`/data/adb/modules/vm_tune`).
-- **Shizuku / ADB**: uses Shizuku (`ShizukuProvider` + `UserService`) and the shell-level engine (`app/assets/shell_tune.sh`), which only writes nodes permitted by the shell identity. If the system denies cpufreq/VM writes, the app reports it.
+- **Root**: uses `su` exclusively; Shizuku is not used. Tuning is delivered by the `vm_tune` Magisk module (`/data/adb/modules/vm_tune`).
+- **Shizuku / ADB**: uses Shizuku (`ShizukuProvider` + `UserService`) and the shell-level engine (`app/assets/shell_tune.sh`), which only writes nodes permitted by the shell identity. If the system denies cpufreq/VM writes, the app reports it and leaves the profile unchanged.
 
 ## Four adaptive profiles
 
 CPU limits are percentages of each cluster's `cpuinfo_max_freq`, snapped to `scaling_available_frequencies`; memory thresholds scale with `MemTotal`.
 
-| Profile | Dynamic cap | Floor | Decision |
-|---|---|---|---|
-| A Conservative | 80%–90% | lowest available | lower bound on light load / high temperature / low battery; upper bound on sustained load |
-| B Balanced | 65%–80% | lowest available | same |
-| C Performance | 85%–100% | ~45% of max | same |
-| D Power save | 40%–50% | lowest available | same |
+| Profile | Key | Dynamic cap | Floor | Decision |
+|---|---|---|---|---|
+| Performance | `performance` | 80%–90% | lowest available | lower bound on light load / high temperature / low battery; upper bound on sustained load |
+| Balanced | `balance` | 65%–80% | lowest available | same |
+| Berserk | `berserk` | 85%–100% | ~45% of max | same |
+| Power save | `power` | 40%–50% | lowest available | same |
 
-Decisions use 2-sample hysteresis on CPU load, temperature and battery level, with readback verification. Timed switch reverts to B; boot restore and watchdog are handled by `module/service.sh`.
+Decisions use 2-sample hysteresis on CPU load, temperature and battery level, with readback verification. Timed switch reverts to Balanced; boot restore and watchdog are handled by `module/service.sh`.
+
+> Legacy key migration: `conservative` maps to `performance`, and `performance` maps to `berserk`; app preferences and the module state file are migrated automatically on first start.
 
 ## Languages
 
 Follow system (Simplified Chinese when the system is Simplified Chinese, otherwise English), Simplified Chinese, English.
 
-## Build
+## Build from source
 
 Requires Android SDK (platform + build-tools) and a JDK:
 
@@ -37,17 +61,7 @@ export ANDROID_HOME=/path/to/Android/Sdk
 bash build.sh
 ```
 
-Output: `build/app.apk`.
-
-## Install
-
-1. Root devices: flash `module/` as a Magisk module, install `build/app.apk`, grant Root and Accessibility in the app's permission page.
-2. Non-root devices: install `build/app.apk`, install and start Shizuku, then grant Shizuku permission in the app's permission page.
-
-```bash
-adb install -r build/app.apk
-# Magisk module: copy module/ to /data/adb/modules/vm_tune/ with root and reboot
-```
+Output: `build/app.apk` (the script generates `build/release.keystore` and signs the APK automatically).
 
 ## ADB connection and command-line control
 
@@ -94,18 +108,16 @@ adb shell dumpsys package com.schedswitch.app | grep -i -E "shizuku|V3_SUPPORT"
 adb shell logcat -d | grep -i shizuku | tail
 ```
 
-> Development builds may use a different application ID; replace `com.schedswitch.app` in the commands above accordingly.
-
 ### 4. Control profiles directly with ADB (without opening the UI)
 
 **With Root:**
 
 ```bash
-adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh conservative'     # A Conservative
-adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh balance'          # B Balanced
-adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh performance'      # C Performance
-adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh power'            # D Power save
-adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh performance 1800' # switch to C, revert to B after 30 min
+adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh performance'      # Performance
+adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh balance'          # Balanced
+adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh berserk'          # Berserk
+adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh power'            # Power save
+adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh berserk 1800'     # switch to Berserk, revert to Balanced after 30 min
 adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh status'           # dynamic cap / load / temperature / battery
 ```
 
@@ -113,11 +125,11 @@ adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh status'           # dyna
 
 ```bash
 adb push app/assets/shell_tune.sh /data/local/tmp/schedswitch/shell_tune.sh
-adb shell sh /data/local/tmp/schedswitch/shell_tune.sh conservative
+adb shell sh /data/local/tmp/schedswitch/shell_tune.sh performance
 adb shell sh /data/local/tmp/schedswitch/shell_tune.sh tick
 ```
 
-Whether this takes effect depends on whether the system lets the shell identity write `scaling_max_freq`. If the node is restricted (for example `system:system 0660`), the script returns `ERR:sysfs-not-writable`; in that case Root or a root-started Shizuku is required.
+Whether this takes effect depends on whether the system lets the shell identity write `scaling_max_freq`. If the node is restricted (for example `system:system 0660`), the script returns `ERR:sysfs-not-writable` and leaves the profile unchanged; in that case Root or a root-started Shizuku is required.
 
 **Inspect current state:**
 
@@ -130,7 +142,8 @@ adb shell cat /data/local/tmp/sched_cap
 
 - `adb devices` is empty: check the USB cable, the USB debugging toggle, and the authorization dialog on the phone.
 - Shizuku row shows "Not granted": make sure the Shizuku app service is running and allow this app in the Shizuku dialog.
-- Profile switch fails: without Root, check whether `shell_tune.sh` returns `ERR:sysfs-not-writable`; with Root, check that the Magisk module is deployed at `/data/adb/modules/vm_tune`.
+- Switching shows "Tuning not applied: root write permission required; profile unchanged": the current identity cannot write `scaling_max_freq`; flash the Magisk module and use Root, or start Shizuku with Root.
+- Root mode switch fails: check that the Magisk module is installed at `/data/adb/modules/vm_tune`.
 - Switching between Root and Shizuku: tap **Switch** on the other row in the permission dialog.
 
 ## License

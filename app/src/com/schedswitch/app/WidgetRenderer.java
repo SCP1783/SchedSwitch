@@ -20,6 +20,7 @@ import android.util.TypedValue;
 import android.widget.RemoteViews;
 
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.FileReader;
 import java.util.Locale;
 
@@ -56,10 +57,7 @@ public final class WidgetRenderer {
         return R.layout.widget_4x2;
     }
     private static int shortRes(String k) {
-        if (Profiles.A.equals(k)) return R.string.w_a;
-        if (Profiles.C.equals(k)) return R.string.w_c;
-        if (Profiles.D.equals(k)) return R.string.w_d;
-        return R.string.w_b;
+        return Profiles.shortRes(k);
     }
     private static int flags() { return PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE; }
     private static PendingIntent switchPi(Context ctx, int type, String key, int idx) {
@@ -342,9 +340,8 @@ public final class WidgetRenderer {
         rv.setOnClickPendingIntent(R.id.openBox, openPi(ctx, providerType));
         if (scaled) sp(rv, R.id.btnOpen, style == T_4X1 ? 9 : (style == T_4X2 ? 10 : 9), s);
 
-        int[] labels = style == T_2X2 ? new int[]{R.string.w_a, R.string.w_b, R.string.w_c, R.string.w_d}
-                : style == T_2X2V ? new int[]{R.string.w_af, R.string.w_bf, R.string.w_cf, R.string.w_df}
-                : null;
+        int[] labels = style == T_2X2V ? new int[]{R.string.w_af, R.string.w_bf, R.string.w_cf, R.string.w_df}
+                : new int[]{R.string.w_a, R.string.w_b, R.string.w_c, R.string.w_d};
         int baseBtn = style == T_4X1 ? 10 : (style == T_4X2 ? 12 : 11);
         int pvBase = style == T_4X1 ? 1 : (style == T_4X2 ? 6 : (style == T_2X2 ? 8 : 5));
         int btnHdp;
@@ -359,8 +356,7 @@ public final class WidgetRenderer {
             boolean sel = k.equals(profile);
             rv.setImageViewBitmap(BTN_BG[i], shapeBitmap(ctx, sel ? 4 : 0, sel, dark, wa, btnWpx, btnHpx));
             rv.setTextColor(BTN_LBL[i], sel ? accent2 : text);
-            if (labels != null) rv.setTextViewText(BTN_LBL[i], ctx.getString(labels[i]));
-            else rv.setTextViewText(BTN_LBL[i], i == 0 ? "A" : i == 1 ? "B" : i == 2 ? "C" : "D");
+            rv.setTextViewText(BTN_LBL[i], ctx.getString(labels[i]));
             rv.setOnClickPendingIntent(BTN_BOX[i], switchPi(ctx, providerType, k, i));
             if (scaled) {
                 sp(rv, BTN_LBL[i], baseBtn, s);
@@ -372,16 +368,23 @@ public final class WidgetRenderer {
             String max = Shell.readCapGhz();
             String cur = readCpuCurGhz();
             double[] mem = readMem(ctx);
-            String used = String.format(Locale.US, "%.2f", mem[0]);
-            String avail = String.format(Locale.US, "%.2f", mem[1]);
+            String curTxt = "--".equals(cur) ? "--" : cur + "G";
+            String capTxt = max + "G";
+            String used = String.format(Locale.US, "%.1f", mem[0]) + "G";
+            String total = String.format(Locale.US, "%.1f", mem[0] + mem[1]) + "G";
+            int load = readLoadPct();
+            int temp = readTempC();
+            String env = ctx.getString(R.string.w_env_fmt, load, temp);
             if (style == T_4X1) {
                 int wpx = Math.max(8, Math.round(cw * dens)), hpx = Math.max(6, Math.round(15 * s * dens));
                 rv.setImageViewBitmap(R.id.bgInfo, shapeBitmap(ctx, 2, false, dark, wa, wpx, hpx));
-                rv.setTextViewText(R.id.tvCpu, ctx.getString(R.string.w_cpu_fmt, max, cur));
-                rv.setTextViewText(R.id.tvMem, ctx.getString(R.string.w_mem_fmt, used, avail));
+                rv.setTextViewText(R.id.tvCpu, ctx.getString(R.string.w_cpu_fmt, curTxt, capTxt));
+                rv.setTextViewText(R.id.tvMem, ctx.getString(R.string.w_mem_fmt, used, total));
+                rv.setTextViewText(R.id.tvEnv, env);
                 rv.setTextColor(R.id.tvCpu, text);
                 rv.setTextColor(R.id.tvMem, text);
-                if (scaled) { sp(rv, R.id.tvCpu, 8, s); sp(rv, R.id.tvMem, 8, s); }
+                rv.setTextColor(R.id.tvEnv, text);
+                if (scaled) { sp(rv, R.id.tvCpu, 8, s); sp(rv, R.id.tvMem, 8, s); sp(rv, R.id.tvEnv, 8, s); }
             } else {
                 int twpx = Math.max(8, Math.round(((cw - 5 * s) / 2f) * dens)), thpx = Math.max(6, Math.round(34 * s * dens));
                 rv.setImageViewBitmap(R.id.bgCpu, shapeBitmap(ctx, 2, false, dark, wa, twpx, thpx));
@@ -390,13 +393,16 @@ public final class WidgetRenderer {
                 rv.setTextViewText(R.id.tvMemLab, ctx.getString(R.string.w_label_mem));
                 rv.setTextColor(R.id.tvCpuLab, text);
                 rv.setTextColor(R.id.tvMemLab, text);
-                rv.setTextViewText(R.id.tvCpu, ctx.getString(R.string.w_cpu_fmt2, max, cur));
-                rv.setTextViewText(R.id.tvMem, ctx.getString(R.string.w_mem_fmt2, used, avail));
+                rv.setTextViewText(R.id.tvCpu, ctx.getString(R.string.w_cpu_fmt2, curTxt, capTxt));
+                rv.setTextViewText(R.id.tvMem, ctx.getString(R.string.w_mem_fmt2, used, total));
                 rv.setTextColor(R.id.tvCpu, text);
                 rv.setTextColor(R.id.tvMem, text);
+                rv.setTextViewText(R.id.tvEnv, env);
+                rv.setTextColor(R.id.tvEnv, text);
                 if (scaled) {
                     sp(rv, R.id.tvCpuLab, 9, s); sp(rv, R.id.tvMemLab, 9, s);
                     sp(rv, R.id.tvCpu, 11, s); sp(rv, R.id.tvMem, 11, s);
+                    sp(rv, R.id.tvEnv, 10, s);
                 }
             }
         }
@@ -417,6 +423,74 @@ public final class WidgetRenderer {
             rv.setTextColor(R.id.tvCountdown, text);
             if (scaled) sp(rv, R.id.tvCountdown, 10, s);
         }
+    }
+
+    private static long sPrevTotal = 0, sPrevIdle = 0;
+
+    public static int readLoadPct() {
+        try {
+            BufferedReader r = new BufferedReader(new FileReader("/proc/stat"));
+            String line = r.readLine();
+            r.close();
+            if (line != null) {
+                String[] p = line.trim().split("\\s+");
+                if (p.length >= 8) {
+                    long total = 0, idle = 0;
+                    for (int i = 1; i < p.length && i <= 8; i++) {
+                        long v = Long.parseLong(p[i]);
+                        total += v;
+                        if (i == 4 || i == 5) idle += v;
+                    }
+                    long dt = total - sPrevTotal, di = idle - sPrevIdle;
+                    sPrevTotal = total; sPrevIdle = idle;
+                    if (dt > 0) {
+                        int pct = (int) ((dt - di) * 100 / dt);
+                        if (pct < 0) pct = 0;
+                        if (pct > 100) pct = 100;
+                        return pct;
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        try {
+            BufferedReader r = new BufferedReader(new FileReader("/proc/loadavg"));
+            String s = r.readLine();
+            r.close();
+            if (s != null) {
+                float l = Float.parseFloat(s.trim().split("\\s+")[0]);
+                int cores = Runtime.getRuntime().availableProcessors();
+                int pct = Math.round(l * 100f / Math.max(1, cores));
+                return Math.max(0, Math.min(100, pct));
+            }
+        } catch (Exception ignored) {}
+        return 0;
+    }
+
+    public static int readTempC() {
+        int best = -1;
+        try {
+            File dir = new File("/sys/class/thermal");
+            File[] zones = dir.listFiles();
+            if (zones != null) {
+                for (File z : zones) {
+                    if (!z.getName().startsWith("thermal_zone")) continue;
+                    try {
+                        BufferedReader r = new BufferedReader(new FileReader(new File(z, "temp")));
+                        String s = r.readLine();
+                        r.close();
+                        if (s == null) continue;
+                        long v = Long.parseLong(s.trim());
+                        int c;
+                        if (v >= 10000) c = (int) (v / 1000);
+                        else if (v >= 1000) c = (int) (v / 100);
+                        else if (v > 100) c = (int) (v / 10);
+                        else c = (int) v;
+                        if (c > 0 && c <= 120 && c > best) best = c;
+                    } catch (Exception ignored) {}
+                }
+            }
+        } catch (Exception ignored) {}
+        return best < 0 ? 0 : best;
     }
 
     private static int[] sizeOf(AppWidgetManager awm, int id) {

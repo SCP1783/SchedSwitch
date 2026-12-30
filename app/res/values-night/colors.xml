@@ -28,4 +28,5 @@
     <color name="notif_btn_sel_bg">#2A2350</color>
     <color name="notif_btn_sel_stroke">#B39DFF</color>
     <color name="notif_btn_sel_text">#D9CCFF</color>
+    <color name="notif_sub">#B0B6BE</color>
 </resources>

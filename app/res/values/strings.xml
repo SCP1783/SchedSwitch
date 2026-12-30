@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">调度切换</string>
-    <string name="accessibility_desc">监听前台应用，打开已选应用时自动切换到性能档，离开后切回均衡档。</string>
+    <string name="accessibility_desc">监听前台应用，打开已选应用时自动切换到狂暴档，离开后切回均衡档。</string>
     <string name="set_title">设置</string>
     <string name="perm_sub">Root / Shizuku · 无障碍 · 电池优化 · 自启动 · 后台锁定 · 后台隐藏</string>
     <string name="perm_title">权限</string>
@@ -83,10 +83,10 @@
     <string name="m_lock">长期锁定</string>
     <string name="m_timer">定时回切</string>
     <string name="m_auto">应用自动</string>
-    <string name="timer_label">自定义时间 → 到点自动回 B</string>
+    <string name="timer_label">自定义时间 → 到点自动回均衡</string>
     <string name="t_custom">自定义…</string>
     <string name="auto_title">按应用自动切换</string>
-    <string name="auto_sub">已选 %1$d 个 · 进入切 C，离开回 B</string>
+    <string name="auto_sub">已选 %1$d 个 · 进入切狂暴，离开回均衡</string>
     <string name="auto_paused">（已暂停）</string>
     <string name="auto_manage">管理 ›</string>
     <string name="shizuku_ok">Shizuku 已授权</string>
@@ -97,14 +97,14 @@
     <string name="acc_no">无障碍 未开启</string>
     <string name="live_fmt">实时值：上限 %1$sG · 当前 %2$sG · swappiness %3$s · %4$s</string>
     <string name="live_timer"> · 定时剩余 %1$s</string>
-    <string name="tile_a">A 保守微调</string>
-    <string name="tile_a_d" formatted="false">保守档位上限在 80%～90% 之间动态浮动，下限仍保持最低档</string>
-    <string name="tile_b">B 均衡日常</string>
+    <string name="tile_a">性能微调</string>
+    <string name="tile_a_d" formatted="false">性能档位上限在 80%～90% 之间动态浮动，下限仍保持最低档</string>
+    <string name="tile_b">均衡日常</string>
     <string name="tile_b_d" formatted="false">均衡档位上限65%~80% 之间动态浮动，下限仍保持最低档</string>
-    <string name="tile_c">C 性能游戏</string>
-    <string name="tile_c_d" formatted="false">性能档位上限85%~100% 之间动态浮动，下限仍保持~45%</string>
-    <string name="tile_d">D 省电待机</string>
-    <string name="tile_d_d" formatted="false">D 省电保持上限45% ，做动态浮动，下限仍保持最低档</string>
+    <string name="tile_c">狂暴游戏</string>
+    <string name="tile_c_d" formatted="false">狂暴档位上限85%~100% 之间动态浮动，下限仍保持~45%</string>
+    <string name="tile_d">省电待机</string>
+    <string name="tile_d_d" formatted="false">省电保持上限45% ，做动态浮动，下限仍保持最低档</string>
     <string name="t15">15 分</string>
     <string name="t30">30 分</string>
     <string name="t60">1 小时</string>
@@ -141,16 +141,17 @@
     <string name="hidden_title">自定义隐藏应用</string>
     <string name="time_title">自定义时间（分钟）</string>
     <string name="time_hint">例如 45</string>
-    <string name="about_msg">四档调度与内存调优：A 保守 / B 均衡 / C 性能 / D 省电\n支持桌面卡片、定时回切、按应用自动切换。\n参数由 Magisk 模块 vm_tune 应用，不动 boot/system/persist。</string>
+    <string name="about_msg">四档调度与内存调优：性能 / 均衡 / 狂暴 / 省电\n支持桌面卡片、定时回切、按应用自动切换。\n参数由 Magisk 模块 vm_tune 应用，不动 boot/system/persist。</string>
     <string name="about_ver">版本 %1$s</string>
     <string name="notif_title">调度切换</string>
     <string name="notif_text">桌面卡片实时刷新中</string>
     <string name="notif_channel">调度切换</string>
+    <string name="toast_tune_fail">调优未生效：需要 Root 写权限，档位未改变</string>
     <string name="toast_switched">已切换到 %1$s</string>
-    <string name="toast_timer">已切到 C 性能，定时 %1$d 分钟后回 B</string>
-    <string name="toast_imm">点上方 A/B/C/D 立即切换</string>
+    <string name="toast_timer">已切到狂暴，定时 %1$d 分钟后回均衡</string>
+    <string name="toast_imm">点上方档位立即切换</string>
     <string name="toast_lock">当前档位长期生效，重启后自动恢复</string>
-    <string name="toast_timerhint">点下方时间：切到 C，到点自动回 B</string>
+    <string name="toast_timerhint">点下方时间：切到狂暴，到点自动回均衡</string>
     <string name="toast_auto_on">应用自动切换：已开启</string>
     <string name="toast_auto_off">应用自动切换：已暂停</string>
     <string name="toast_root_ok">Root 已授权</string>
@@ -171,13 +172,13 @@
     <string name="toast_no_fm">未找到可用的文件管理器</string>
     <string name="toast_manual">已手动确认开启</string>
     <string name="toast_time_invalid">请输入 1~1440 的分钟数</string>
-    <string name="toast_time_ok">已切到 C 性能，定时 %1$d 分钟后回 B</string>
-    <string name="w_label_cpu">CPU 频率</string>
+    <string name="toast_time_ok">已切到狂暴，定时 %1$d 分钟后回均衡</string>
+    <string name="w_label_cpu">CPU</string>
     <string name="w_label_mem">内存</string>
-    <string name="w_cpu_fmt">CPU 上限%1$sG 当前%2$sG</string>
-    <string name="w_mem_fmt">内存 已用%1$sG 剩余%2$sG</string>
-    <string name="w_cpu_fmt2">上限%1$sG 当前%2$sG</string>
-    <string name="w_mem_fmt2">已用%1$sG 剩余%2$sG</string>
+    <string name="w_cpu_fmt">CPU %1$s / %2$s</string>
+    <string name="w_mem_fmt">内存 %1$s / %2$s</string>
+    <string name="w_cpu_fmt2">%1$s / %2$s</string>
+    <string name="w_mem_fmt2">%1$s / %2$s</string>
     <string name="w_in_app">进应用 ›</string>
     <string name="w_title_fmt">调度切换 · 当前 %1$s</string>
     <string name="w_t15">15分</string>
@@ -185,14 +186,14 @@
     <string name="w_t60">1时</string>
     <string name="w_tcustom">自定义…</string>
     <string name="w_timer_fmt">定时 剩余 %1$s:%2$s</string>
-    <string name="w_a">A 保守</string>
-    <string name="w_b">B 均衡</string>
-    <string name="w_c">C 性能</string>
-    <string name="w_d">D 省电</string>
-    <string name="w_af">A 保守微调</string>
-    <string name="w_bf">B 均衡日常</string>
-    <string name="w_cf">C 性能游戏</string>
-    <string name="w_df">D 省电待机</string>
+    <string name="w_a">性能</string>
+    <string name="w_b">均衡</string>
+    <string name="w_c">狂暴</string>
+    <string name="w_d">省电</string>
+    <string name="w_af">性能微调</string>
+    <string name="w_bf">均衡日常</string>
+    <string name="w_cf">狂暴游戏</string>
+    <string name="w_df">省电待机</string>
     <string name="tag_system">系统</string>
     <string name="tag_user">用户</string>
     <string name="pkg_fmt">%1$s · %2$s</string>
@@ -201,10 +202,12 @@
     <string name="perm_use">使用</string>
     <string name="perm_switch">切换</string>
     <string name="perm_grant">去授权</string>
-    <string name="notif_a">A 保守</string>
-    <string name="notif_b">B 均衡</string>
-    <string name="notif_c">C 性能</string>
-    <string name="notif_d">D 省电</string>
+    <string name="notif_a">性能</string>
+    <string name="notif_b">均衡</string>
+    <string name="notif_c">狂暴</string>
+    <string name="notif_d">省电</string>
     <string name="notif_cpu_fmt">CPU %1$s / %2$s</string>
     <string name="notif_mem_fmt">内存 %1$s / %2$s</string>
+    <string name="notif_env_fmt">负载 %1$d%% · %2$d°C</string>
+    <string name="w_env_fmt">负载 %1$d%% · %2$d°C</string>
 </resources>

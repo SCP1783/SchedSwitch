@@ -1,4 +1,5 @@
 #!/system/bin/sh
+# sched_tune_v3
 # Non-root (Shizuku / ADB shell) adaptive engine.
 # Uses only /data/local/tmp and sysfs/proc nodes writable by the shell identity.
 BASE=/data/local/tmp/schedswitch
@@ -13,13 +14,27 @@ mkdir -p $BASE 2>/dev/null
 
 band() {
   case "$1" in
-    conservative) echo "80 90 0" ;;
+    performance) echo "80 90 0" ;;
     balance) echo "65 80 0" ;;
-    performance) echo "85 100 45" ;;
+    berserk) echo "85 100 45" ;;
     power) echo "40 50 0" ;;
     *) echo "65 80 0" ;;
   esac
 }
+
+migrate() {
+  [ -f "$BASE/keys_v2" ] && return
+  for f in "$STATE" "$PUB"; do
+    p=$(cat "$f" 2>/dev/null)
+    case "$p" in
+      conservative) echo performance > "$f" ;;
+      performance) echo berserk > "$f" ;;
+    esac
+  done
+  chmod 644 "$PUB" 2>/dev/null
+  : > "$BASE/keys_v2" 2>/dev/null
+}
+migrate
 
 pick() {
   avail="$1"; target="$2"; mode="$3"; best=""
@@ -120,18 +135,23 @@ apply_caps() {
 }
 
 case "$1" in
-  conservative|balance|performance|power)
-    echo "$1" > "$STATE"; chmod 644 "$STATE" 2>/dev/null
-    echo "$1" > "$PUB"; chmod 644 "$PUB" 2>/dev/null
-    if [ -n "$2" ]; then
-      dl=$(($(date +%s) + $2))
-      echo "$dl" > "$DEADLINE"; echo "$dl" > "$PUB_DL"; chmod 644 "$PUB_DL" 2>/dev/null
-    else rm -f "$DEADLINE" "$PUB_DL"; fi
-    if apply_caps "$1"; then echo "switched to $1"; else echo "ERR:sysfs-not-writable"; fi
+  performance|balance|berserk|power)
+    if apply_caps "$1"; then
+      echo "$1" > "$STATE"; chmod 644 "$STATE" 2>/dev/null
+      echo "$1" > "$PUB"; chmod 644 "$PUB" 2>/dev/null
+      if [ -n "$2" ]; then
+        dl=$(($(date +%s) + $2))
+        echo "$dl" > "$DEADLINE"; echo "$dl" > "$PUB_DL"; chmod 644 "$PUB_DL" 2>/dev/null
+      else rm -f "$DEADLINE" "$PUB_DL"; fi
+      echo "switched to $1"
+    else
+      echo "ERR:sysfs-not-writable"
+      exit 1
+    fi
     ;;
   tick)
     p=$(cat "$STATE" 2>/dev/null); [ -n "$p" ] || p=balance
     apply_caps "$p" || echo "ERR:sysfs-not-writable"
     ;;
-  *) echo "usage: shell_tune.sh conservative|balance|performance|power [seconds] | tick" ;;
+  *) echo "usage: shell_tune.sh performance|balance|berserk|power [seconds] | tick" ;;
 esac

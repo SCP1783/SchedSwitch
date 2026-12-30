@@ -2,33 +2,57 @@
 
 [English](README.md) | 简体中文
 
-轻量级 Android 调度 / VM 调优切换工具：四档自适应方案、按应用自动切换、定时回切、桌面卡片与液态玻璃界面。
+轻量级 Android 调度 / VM 调优切换工具：四档自适应方案、按应用自动切换、定时回切、桌面卡片、常驻通知与液态玻璃界面。
+
+## 下载与安装
+
+GitHub Releases 提供两个成品附件，无需自己编译：
+
+| 附件 | 说明 |
+|---|---|
+| `SchedSwitch-Beta1.1.apk` | 已签名的安装包（包名 `com.schedswitch.app`） |
+| `vm_tune-v3.1.zip` | `vm_tune` Magisk 模块（含自适应调度引擎） |
+
+**有 Root（推荐，全功能生效）**
+
+1. 用 Magisk 刷入 `vm_tune-v3.1.zip`（Magisk → 模块 → 从本地安装），重启手机。
+2. 安装 `SchedSwitch-Beta1.1.apk`。
+3. 打开软件 → 右上角设置齿轮 → 权限：授予 Root 与无障碍。
+
+**无 Root（仅 Shizuku）**
+
+1. 安装 `SchedSwitch-Beta1.1.apk`，安装并启动 Shizuku。
+2. 打开软件 → 设置 → 权限 → 在「Shizuku / ADB 授权」行点「去授权」，在 Shizuku 弹窗点允许。
+
+> 注意：调优需要写内核节点（`scaling_max_freq`、`swappiness`、LMK `minfree` 等），普通手机的 shell 身份（uid 2000）没有写权限。无 Root 时软件可以打开并使用界面、通知、桌面卡片、定时与按应用自动切换，但真正调频调内存多数机型不会生效：软件会提示「调优未生效：需要 Root 写权限，档位未改变」，并且不改变档位状态。仅当机型允许 shell 写节点，或 Shizuku 服务由 Root 启动时才会真正生效。
 
 ## 权限模型（二选一）
 
 Root 与 Shizuku 互斥，在软件权限弹窗中选择其一：
 
-- **Root**：只使用 `su`，不调用 Shizuku；调优由随附的 `vm_tune` Magisk 模块（`/data/adb/modules/vm_tune`）完成。
-- **Shizuku / ADB**：使用 Shizuku（`ShizukuProvider` + `UserService`）与 shell 级引擎（`app/assets/shell_tune.sh`），只写入 shell 身份有权限写的节点；若系统禁止写 cpufreq/VM 节点，软件会明确提示。
+- **Root**：只使用 `su`，不调用 Shizuku；调优由 `vm_tune` Magisk 模块（`/data/adb/modules/vm_tune`）完成。
+- **Shizuku / ADB**：使用 Shizuku（`ShizukuProvider` + `UserService`）与 shell 级引擎（`app/assets/shell_tune.sh`），只写入 shell 身份有权限写的节点；若系统禁止写 cpufreq/VM 节点，软件会明确提示且不改状态。
 
 ## 四档自适应方案
 
 CPU 上限按每个 cluster 的 `cpuinfo_max_freq` 百分比计算，并吸附到 `scaling_available_frequencies`；内存阈值按 `MemTotal` 百分比换算。
 
-| 档位 | 动态上限 | 下限 | 决策 |
-|---|---|---|---|
-| A 保守 | 80%～90% | 最低可用档 | 轻载 / 高温 / 低电取下限；持续负载取上限 |
-| B 均衡 | 65%～80% | 最低可用档 | 同上 |
-| C 性能 | 85%～100% | 约 45% 上限 | 同上 |
-| D 省电 | 40%～50% | 最低可用档 | 同上 |
+| 档位 | 内部键 | 动态上限 | 下限 | 决策 |
+|---|---|---|---|---|
+| 性能微调 | `performance` | 80%～90% | 最低可用档 | 轻载 / 高温 / 低电取下限；持续负载取上限 |
+| 均衡日常 | `balance` | 65%～80% | 最低可用档 | 同上 |
+| 狂暴游戏 | `berserk` | 85%～100% | 约 45% 上限 | 同上 |
+| 省电待机 | `power` | 40%～50% | 最低可用档 | 同上 |
 
-决策基于 CPU 负载、温度、电量并带 2 次采样滞回，写入后回读校验；定时切换到期自动回 B；开机恢复与看门狗由 `module/service.sh` 负责。
+决策基于 CPU 负载、温度、电量并带 2 次采样滞回，写入后回读校验；定时切换到期自动回均衡日常；开机恢复与看门狗由 `module/service.sh` 负责。
+
+> 旧版键值迁移：`conservative` 自动映射为 `performance`，`performance` 自动映射为 `berserk`，应用偏好与模块状态文件都会在首次启动时自动迁移。
 
 ## 语言
 
 跟随系统（系统为简体中文时用简体，其余一律 English）、简体中文、English。
 
-## 构建
+## 从源码构建
 
 需要 Android SDK（platform + build-tools）与 JDK：
 
@@ -37,17 +61,7 @@ export ANDROID_HOME=/path/to/Android/Sdk
 bash build.sh
 ```
 
-产物：`build/app.apk`。
-
-## 安装
-
-1. 有 Root：将 `module/` 刷入 Magisk 模块，安装 `build/app.apk`，在权限页授予 Root 与无障碍。
-2. 无 Root：安装 `build/app.apk`，安装并启动 Shizuku，在权限页授予 Shizuku 权限。
-
-```bash
-adb install -r build/app.apk
-# Magisk 模块：以 root 将 module/ 复制到 /data/adb/modules/vm_tune/ 后重启
-```
+产物：`build/app.apk`（脚本会自动生成 `build/release.keystore` 并签名）。
 
 ## ADB 连接与命令行控制
 
@@ -94,18 +108,16 @@ adb shell dumpsys package com.schedswitch.app | grep -i -E "shizuku|V3_SUPPORT"
 adb shell logcat -d | grep -i shizuku | tail
 ```
 
-> 开发版可能使用不同的应用 ID，上述命令按实际包名替换 `com.schedswitch.app` 即可。
-
 ### 4. 直接用 ADB 控制档位（不经过界面）
 
 **有 Root：**
 
 ```bash
-adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh conservative'     # A 保守
-adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh balance'          # B 均衡
-adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh performance'      # C 性能
-adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh power'            # D 省电
-adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh performance 1800' # 切 C，30 分钟后自动回 B
+adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh performance'      # 性能微调
+adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh balance'          # 均衡日常
+adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh berserk'          # 狂暴游戏
+adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh power'            # 省电待机
+adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh berserk 1800'     # 切狂暴，30 分钟后自动回均衡
 adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh status'           # 动态上限 / 负载 / 温度 / 电量
 ```
 
@@ -113,11 +125,11 @@ adb shell su -c 'sh /data/adb/modules/vm_tune/switch.sh status'           # 动�
 
 ```bash
 adb push app/assets/shell_tune.sh /data/local/tmp/schedswitch/shell_tune.sh
-adb shell sh /data/local/tmp/schedswitch/shell_tune.sh conservative
+adb shell sh /data/local/tmp/schedswitch/shell_tune.sh performance
 adb shell sh /data/local/tmp/schedswitch/shell_tune.sh tick
 ```
 
-能否生效取决于系统是否允许 shell 身份写 `scaling_max_freq`；若节点属 `system:system 0660` 等受限权限，会返回 `ERR:sysfs-not-writable`，此时需要 Root 或由 Root 启动的 Shizuku。
+能否生效取决于系统是否允许 shell 身份写 `scaling_max_freq`；若节点属 `system:system 0660` 等受限权限，会返回 `ERR:sysfs-not-writable` 且不改变状态，此时需要 Root 或由 Root 启动的 Shizuku。
 
 **查看当前状态：**
 
@@ -130,7 +142,8 @@ adb shell cat /data/local/tmp/sched_cap
 
 - `adb devices` 列表为空：检查数据线、USB 调试开关、手机上的授权弹窗。
 - Shizuku 行显示「未授权」：确认 Shizuku 应用已启动服务，并在弹窗中允许本应用。
-- 切换档位提示失败：无 Root 时先看 `shell_tune.sh` 是否返回 `ERR:sysfs-not-writable`；Root 模式检查 Magisk 模块是否已部署到 `/data/adb/modules/vm_tune`。
+- 切换档位提示「调优未生效：需要 Root 写权限，档位未改变」：当前身份写不了 `scaling_max_freq`，请刷入 Magisk 模块并使用 Root，或由 Root 启动 Shizuku。
+- Root 模式切换失败：检查 Magisk 模块是否已刷入并位于 `/data/adb/modules/vm_tune`。
 - 权限模式二选一：在权限弹窗点另一行的「切换」即可在 Root 与 Shizuku 之间切换。
 
 ## 许可

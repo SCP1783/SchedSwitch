@@ -23,12 +23,30 @@ diag() {
 # echo "lo hi floor" percentages for a profile
 band_for() {
   case "$1" in
-    conservative) echo "80 90 0" ;;
+    performance)  echo "80 90 0" ;;
     balance)      echo "65 80 0" ;;
-    performance)  echo "85 100 45" ;;
+    berserk)      echo "85 100 45" ;;
     power)        echo "40 50 0" ;;
     *)            echo "65 80 0" ;;
   esac
+}
+
+# One-time migration of legacy profile keys stored on device:
+#   old conservative (A) -> performance, old performance (C) -> berserk
+KEYS_MARK=/data/adb/vm_tune_keys_v2
+migrate_keys() {
+  [ -f "$KEYS_MARK" ] && return
+  p=$(cat "$STATE" 2>/dev/null)
+  case "$p" in
+    conservative) echo performance > "$STATE" ;;
+    performance) echo berserk > "$STATE" ;;
+  esac
+  p=$(cat "$PUB_STATE" 2>/dev/null)
+  case "$p" in
+    conservative) echo performance > "$PUB_STATE"; chmod 644 "$PUB_STATE" 2>/dev/null ;;
+    performance) echo berserk > "$PUB_STATE"; chmod 644 "$PUB_STATE" 2>/dev/null ;;
+  esac
+  : > "$KEYS_MARK" 2>/dev/null
 }
 
 # pick_freq <space separated freqs> <target> <down|up|near>
@@ -212,7 +230,7 @@ pick_governor() {
 
 apply_io() {
   p="$1"
-  if [ "$p" = "performance" ]; then prefs="noop kyber mq-deadline bfq deadline"
+  if [ "$p" = "berserk" ]; then prefs="noop kyber mq-deadline bfq deadline"
   else prefs="bfq mq-deadline kyber noop deadline"
   fi
   for b in /sys/block/mmcblk0 /sys/block/mmcblk1 /sys/block/sda; do
@@ -227,7 +245,7 @@ apply_io() {
       esac
     done
     ra=512
-    [ "$p" = "performance" ] && [ "$b" = "/sys/block/mmcblk0" ] && ra=1024
+    [ "$p" = "berserk" ] && [ "$b" = "/sys/block/mmcblk0" ] && ra=1024
     echo "$ra" > "$b/queue/read_ahead_kb" 2>/dev/null
   done
 }
@@ -245,9 +263,9 @@ apply_vm() {
   [ -n "$mem_kb" ] || mem_kb=4194304
   mem_pages=$((mem_kb / 4))
   case "$p" in
-    conservative) swap=80; mf_p=7; ef_p=13; lmk="20 25 30 35 60 88" ;;
+    performance)  swap=80; mf_p=7; ef_p=13; lmk="20 25 30 35 60 88" ;;
     balance)      swap=100; mf_p=9; ef_p=13; lmk="13 18 27 35 60 88" ;;
-    performance)  swap=60; mf_p=9; ef_p=18; lmk="20 25 30 35 60 88" ;;
+    berserk)      swap=60; mf_p=9; ef_p=18; lmk="20 25 30 35 60 88" ;;
     power)        swap=100; mf_p=7; ef_p=9; lmk="20 25 30 35 60 88" ;;
     *)            swap=100; mf_p=9; ef_p=13; lmk="13 18 27 35 60 88" ;;
   esac

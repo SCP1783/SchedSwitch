@@ -16,9 +16,10 @@ public class AutoSwitchService extends AccessibilityService {
             if (!Prefs.autoMode(AutoSwitchService.this)) return;
             if (Prefs.selected(AutoSwitchService.this).contains(lastPkg)) return;
             new Thread(() -> {
-                Shell.switchProfile(Profiles.B);
-                Prefs.setProfile(AutoSwitchService.this, Profiles.B);
-                Prefs.clearTimer(AutoSwitchService.this);
+                if (Shell.switchProfile(Profiles.B)) {
+                    Prefs.setProfile(AutoSwitchService.this, Profiles.B);
+                    Prefs.clearTimer(AutoSwitchService.this);
+                }
                 h.post(() -> {
                     appActive = false;
                     WidgetRenderer.refreshAll(AutoSwitchService.this);
@@ -42,9 +43,10 @@ public class AutoSwitchService extends AccessibilityService {
             if (!appActive) {
                 appActive = true;
                 new Thread(() -> {
-                    Shell.switchProfile(Profiles.C);
-                    Prefs.setProfile(AutoSwitchService.this, Profiles.C);
-                    Prefs.clearTimer(AutoSwitchService.this);
+                    if (Shell.switchProfile(Profiles.C)) {
+                        Prefs.setProfile(AutoSwitchService.this, Profiles.C);
+                        Prefs.clearTimer(AutoSwitchService.this);
+                    }
                     h.post(() -> {
                         WidgetRenderer.refreshAll(AutoSwitchService.this);
                         SchedulerService.ensure(AutoSwitchService.this);

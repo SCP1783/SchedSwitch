@@ -5,10 +5,15 @@ DEADLINE=/data/adb/vm_tune_deadline
 PUB_STATE=/data/local/tmp/sched_state
 PUB_DEADLINE=/data/local/tmp/sched_deadline
 . $M/profiles/common.sh
+migrate_keys
 
 case "$1" in
-  conservative|balance|performance|power)
+  performance|balance|berserk|power)
     p=$1
+    if [ ! -w $CPU_ROOT/cpu0/cpufreq/scaling_max_freq ]; then
+      echo "ERR:sysfs-not-writable"
+      exit 1
+    fi
     sh $M/profiles/$p.sh
     echo $p > $STATE
     echo $p > $PUB_STATE; chmod 644 $PUB_STATE
@@ -32,6 +37,6 @@ case "$1" in
     echo "minfree=$(cat /sys/module/lowmemorykiller/parameters/minfree 2>/dev/null)"
     ;;
   *)
-    echo "usage: switch.sh conservative|balance|performance|power [seconds] | status"
+    echo "usage: switch.sh performance|balance|berserk|power [seconds] | status"
     ;;
 esac

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SchedSwitch</string>
-    <string name="accessibility_desc">Watches the foreground app and switches to Performance when a selected app opens, then back to Balance when leaving.</string>
+    <string name="accessibility_desc">Watches the foreground app and switches to Berserk when a selected app opens, then back to Balanced when leaving.</string>
     <string name="set_title">Settings</string>
     <string name="perm_sub">Root / Shizuku · Accessibility · Battery · Auto-start · Recents lock · Hide</string>
     <string name="perm_title">Permissions</string>
@@ -77,16 +77,16 @@
     <string name="w_4x2">4×2 with timer</string>
     <string name="w_4x2_d">Live CPU/MEM + custom timer</string>
     <string name="add_arrow">Add ›</string>
-    <string name="cur_prefix">Current: </string>
+    <string name="cur_prefix">"Current: "</string>
     <string name="mode_label">Switch mode</string>
     <string name="m_now">Now</string>
     <string name="m_lock">Lock</string>
     <string name="m_timer">Timer</string>
     <string name="m_auto">Auto app</string>
-    <string name="timer_label">Custom timer → back to B when done</string>
+    <string name="timer_label">Custom timer → back to Balanced when done</string>
     <string name="t_custom">Custom…</string>
     <string name="auto_title">Auto switch by app</string>
-    <string name="auto_sub">%1$d selected · C on open, B on exit</string>
+    <string name="auto_sub">%1$d selected · Berserk on open, Balanced on exit</string>
     <string name="auto_paused"> (paused)</string>
     <string name="auto_manage">Manage ›</string>
     <string name="shizuku_ok">Shizuku granted</string>
@@ -97,13 +97,13 @@
     <string name="acc_no">Accessibility off</string>
     <string name="live_fmt">Live: max %1$sG · now %2$sG · swappiness %3$s · %4$s</string>
     <string name="live_timer"> · timer %1$s left</string>
-    <string name="tile_a">A Conservative</string>
-    <string name="tile_a_d" formatted="false">Conservative: dynamic cap 80%-90%, lowest floor unchanged</string>
-    <string name="tile_b">B Balanced</string>
+    <string name="tile_a">Performance</string>
+    <string name="tile_a_d" formatted="false">Performance: dynamic cap 80%-90%, lowest floor unchanged</string>
+    <string name="tile_b">Balanced</string>
     <string name="tile_b_d" formatted="false">Balanced: dynamic cap 65%-80%, lowest floor unchanged</string>
-    <string name="tile_c">C Performance</string>
-    <string name="tile_c_d" formatted="false">Performance: dynamic cap 85%-100%, ~45% floor</string>
-    <string name="tile_d">D Power save</string>
+    <string name="tile_c">Berserk</string>
+    <string name="tile_c_d" formatted="false">Berserk: dynamic cap 85%-100%, ~45% floor</string>
+    <string name="tile_d">Power save</string>
     <string name="tile_d_d" formatted="false">Power save: ~45% cap with dynamic float, lowest floor unchanged</string>
     <string name="t15">15m</string>
     <string name="t30">30m</string>
@@ -141,16 +141,17 @@
     <string name="hidden_title">Hide apps</string>
     <string name="time_title">Custom time (minutes)</string>
     <string name="time_hint">e.g. 45</string>
-    <string name="about_msg">Four profiles: A Conservative / B Balanced / C Performance / D Power save.\nHome widgets, timed revert and auto switch by app.\nApplied by Magisk module vm_tune; boot/system/persist untouched.</string>
+    <string name="about_msg">Four profiles: Performance / Balanced / Berserk / Power save.\nHome widgets, timed revert and auto switch by app.\nApplied by Magisk module vm_tune; boot/system/persist untouched.</string>
     <string name="about_ver">Version %1$s</string>
     <string name="notif_title">SchedSwitch</string>
     <string name="notif_text">Refreshing home widgets</string>
     <string name="notif_channel">SchedSwitch</string>
+    <string name="toast_tune_fail">Tuning not applied: root write permission required; profile unchanged</string>
     <string name="toast_switched">Switched to %1$s</string>
-    <string name="toast_timer">Switched to C, back to B in %1$d min</string>
-    <string name="toast_imm">Tap A/B/C/D above to switch now</string>
+    <string name="toast_timer">Switched to Berserk, back to Balanced in %1$d min</string>
+    <string name="toast_imm">Tap a profile above to switch now</string>
     <string name="toast_lock">Current profile stays until changed; restored after reboot</string>
-    <string name="toast_timerhint">Tap a time below: switch to C, auto back to B</string>
+    <string name="toast_timerhint">Tap a time below: switch to Berserk, auto back to Balanced</string>
     <string name="toast_auto_on">Auto switch by app: on</string>
     <string name="toast_auto_off">Auto switch by app: paused</string>
     <string name="toast_root_ok">Root granted</string>
@@ -171,13 +172,13 @@
     <string name="toast_no_fm">No file manager found</string>
     <string name="toast_manual">Marked as enabled manually</string>
     <string name="toast_time_invalid">Enter 1–1440 minutes</string>
-    <string name="toast_time_ok">Switched to C, back to B in %1$d min</string>
-    <string name="w_label_cpu">CPU freq</string>
-    <string name="w_label_mem">Memory</string>
-    <string name="w_cpu_fmt">CPU max%1$sG now%2$sG</string>
-    <string name="w_mem_fmt">RAM used%1$sG free%2$sG</string>
-    <string name="w_cpu_fmt2">max%1$sG now%2$sG</string>
-    <string name="w_mem_fmt2">used%1$sG free%2$sG</string>
+    <string name="toast_time_ok">Switched to Berserk, back to Balanced in %1$d min</string>
+    <string name="w_label_cpu">CPU</string>
+    <string name="w_label_mem">RAM</string>
+    <string name="w_cpu_fmt">CPU %1$s / %2$s</string>
+    <string name="w_mem_fmt">RAM %1$s / %2$s</string>
+    <string name="w_cpu_fmt2">%1$s / %2$s</string>
+    <string name="w_mem_fmt2">%1$s / %2$s</string>
     <string name="w_in_app">Open ›</string>
     <string name="w_title_fmt">SchedSwitch · %1$s</string>
     <string name="w_t15">15m</string>
@@ -185,14 +186,14 @@
     <string name="w_t60">1h</string>
     <string name="w_tcustom">Custom…</string>
     <string name="w_timer_fmt">Timer %1$s:%2$s</string>
-    <string name="w_a">A Cons</string>
-    <string name="w_b">B Bal</string>
-    <string name="w_c">C Perf</string>
-    <string name="w_d">D Save</string>
-    <string name="w_af">A Conservative</string>
-    <string name="w_bf">B Balanced</string>
-    <string name="w_cf">C Performance</string>
-    <string name="w_df">D Power save</string>
+    <string name="w_a">Perf</string>
+    <string name="w_b">Bal</string>
+    <string name="w_c">Berserk</string>
+    <string name="w_d">Save</string>
+    <string name="w_af">Performance</string>
+    <string name="w_bf">Balanced</string>
+    <string name="w_cf">Berserk</string>
+    <string name="w_df">Power save</string>
     <string name="tag_system">System</string>
     <string name="tag_user">User</string>
     <string name="pkg_fmt">%1$s · %2$s</string>
@@ -201,10 +202,12 @@
     <string name="perm_use">Use</string>
     <string name="perm_switch">Switch</string>
     <string name="perm_grant">Grant</string>
-    <string name="notif_a">A</string>
-    <string name="notif_b">B</string>
-    <string name="notif_c">C</string>
-    <string name="notif_d">D</string>
+    <string name="notif_a">Perf</string>
+    <string name="notif_b">Bal</string>
+    <string name="notif_c">Berserk</string>
+    <string name="notif_d">Save</string>
     <string name="notif_cpu_fmt">CPU %1$s / %2$s</string>
     <string name="notif_mem_fmt">RAM %1$s / %2$s</string>
+    <string name="notif_env_fmt">Load %1$d%% · %2$d°C</string>
+    <string name="w_env_fmt">Load %1$d%% · %2$d°C</string>
 </resources>

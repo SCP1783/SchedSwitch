@@ -127,7 +127,13 @@ public class MainActivity extends Activity {
 
     private void applyProfile(final String key) {
         new Thread(() -> {
-            Shell.switchProfile(key);
+            if (!Shell.switchProfile(key)) {
+                runOnUiThread(() -> {
+                    Toast.makeText(this, R.string.toast_tune_fail, Toast.LENGTH_LONG).show();
+                    updateUi();
+                });
+                return;
+            }
             String st = Shell.readState();
             final String now = Profiles.valid(st) ? st : key;
             runOnUiThread(() -> {
@@ -137,15 +143,16 @@ public class MainActivity extends Activity {
                 updateUi();
                 WidgetRenderer.refreshAll(this);
                 SchedulerService.ensure(this);
-                Toast.makeText(this, getString(R.string.toast_switched, Profiles.title(now)), Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.toast_switched, Profiles.title(this, now)), Toast.LENGTH_SHORT).show();
             });
         }).start();
     }
 
     private void applyTimer(final int mins) {
         new Thread(() -> {
-            Shell.switchTimer(Profiles.C, mins * 60);
+            final boolean ok = Shell.switchTimer(Profiles.C, mins * 60);
             runOnUiThread(() -> {
+                if (!ok) { Toast.makeText(this, R.string.toast_tune_fail, Toast.LENGTH_LONG).show(); return; }
                 profile = Profiles.C;
                 Prefs.setProfile(this, Profiles.C);
                 Prefs.setDeadlineMs(this, System.currentTimeMillis() + mins * 60000L);
@@ -182,7 +189,7 @@ public class MainActivity extends Activity {
     }
 
     private void updateUi() {
-        tvCurrent.setText(getString(R.string.cur_prefix) + Profiles.title(profile));
+        tvCurrent.setText(getString(R.string.cur_prefix) + Profiles.title(this, profile));
         int[] ids = {R.id.tileA, R.id.tileB, R.id.tileC, R.id.tileD};
         for (int i = 0; i < 4; i++) {
             View t = findViewById(ids[i]);

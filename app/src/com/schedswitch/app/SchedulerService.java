@@ -109,6 +109,10 @@ public class SchedulerService extends Service {
             rv.setTextViewText(R.id.tvNMem, getString(R.string.notif_mem_fmt, "--", "--"));
         }
 
+        int load = WidgetRenderer.readLoadPct();
+        int temp = WidgetRenderer.readTempC();
+        rv.setTextViewText(R.id.tvNEnv, getString(R.string.notif_env_fmt, load, temp));
+
         int txtColor = getColor(R.color.notif_text);
         int selText = getColor(R.color.notif_btn_sel_text);
         for (int i = 0; i < 4; i++) {
